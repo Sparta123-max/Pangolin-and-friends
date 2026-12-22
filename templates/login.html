@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login - Ranger Monitor AI</title>
+    <title>Đăng Nhập - Giám Sát Sinh Thái TeTe</title>
     <meta name="description" content="Đăng nhập vào hệ thống Ranger Monitor AI để truy cập dữ liệu quan trắc bảo tồn thiên nhiên." />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
     <style>
       :root {
@@ -24,7 +24,7 @@
         --transition: 0.22s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Inter", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Be Vietnam Pro", "Segoe UI", sans-serif; }
 
       body {
         min-height: 100vh;
@@ -249,6 +249,20 @@
         transform: translateY(-1px);
       }
 
+      .btn-guest {
+        background: transparent;
+        border: 1px dashed rgba(129, 199, 132, 0.32);
+        color: var(--text-muted);
+        margin-top: 10px;
+      }
+
+      .btn-guest:hover {
+        background: rgba(129, 199, 132, 0.08);
+        border-color: rgba(129, 199, 132, 0.55);
+        color: var(--text);
+        transform: translateY(-1px);
+      }
+
       /* Divider */
       .divider {
         display: flex; align-items: center;
@@ -322,13 +336,13 @@
       <div class="brand-mark">
         <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </div>
-      <div class="title">Ranger Monitor AI</div>
+      <div class="title">Giám Sát Sinh Thái TeTe</div>
       <div class="subtitle">Hệ thống giám sát bảo tồn thiên nhiên</div>
 
       <div class="form-group">
-        <label for="email">Tài khoản Email</label>
+        <label for="email">Email hoặc Mã Kiểm lâm</label>
         <div class="input-wrapper">
-          <input type="email" id="email" placeholder="example@domain.com" required />
+          <input type="text" id="email" placeholder="ten@gmail.com hoặc KL-0001" required />
           <span class="input-icon">
             <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
           </span>
@@ -366,6 +380,10 @@
         Đăng nhập với Google
       </button>
 
+      <button class="btn-guest" onclick="loginGuest()">
+        Đăng nhập với tư cách Khách
+      </button>
+
       <div class="register-prompt">
         Chưa có tài khoản?
         <a class="register-link" href="/register">Đăng ký ngay</a>
@@ -383,8 +401,10 @@
         signInWithEmailAndPassword,
         GoogleAuthProvider,
         signInWithPopup,
+        signOut,
         onAuthStateChanged,
       } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+      import { handleGoogleAuthResult } from "{{ url_for('static', filename='google_role_flow.js') }}";
 
       const firebaseConfig = {
         apiKey: "AIzaSyB2P5IXOSxwVPz9BKka5Z_VAHwO8f_woGY",
@@ -421,47 +441,105 @@
         }
       };
 
-      window.login = function () {
+      window.login = async function () {
         const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value.trim();
         if (!email || !password) {
-          showToast("Vui lòng nhập đầy đủ email và mật khẩu!");
+          showToast("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
           return;
         }
 
         const spinner = document.getElementById("login-spinner");
         const btnText = document.getElementById("login-text");
+        const loginBtn = document.querySelector(".btn-primary");
         spinner.style.display = "inline-block";
         btnText.textContent = "Đang xác thực...";
-        document.querySelector(".btn-primary").disabled = true;
+        loginBtn.disabled = true;
 
+        function resetBtn() {
+          spinner.style.display = "none";
+          btnText.textContent = "Đăng nhập";
+          loginBtn.disabled = false;
+        }
+
+        // 1. Thử đăng nhập bằng tài khoản Kiểm lâm do máy cấp (KL-XXXX hoặc klXXXX@kiemlam.tete.vn)
+        try {
+          const rangerResp = await fetch("/api/auth/ranger-login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ identifier: email, password }),
+          });
+          const rangerData = await rangerResp.json().catch(() => ({}));
+          if (rangerResp.ok && rangerData.ok) {
+            await signOut(auth).catch(() => {});
+            localStorage.removeItem("tete_guest_mode");
+            showToast(`Đăng nhập Kiểm lâm thành công (${rangerData.ranger_code})!`, "success");
+            setTimeout(() => { window.location.href = "/"; }, 700);
+            return;
+          }
+          if (rangerResp.status === 401) {
+            showToast(rangerData.error || "Mật khẩu tài khoản Kiểm lâm không chính xác!");
+            resetBtn();
+            return;
+          }
+        } catch (_) {}
+
+        // 2. Đăng nhập bằng Email/Mật khẩu Firebase
         signInWithEmailAndPassword(auth, email, password)
-          .then(() => {
-            showToast("Đăng nhập thành công!", "success");
-            setTimeout(() => { window.location.href = "/"; }, 800);
+          .then(async (cred) => {
+            const res = await handleGoogleAuthResult(cred.user, {
+              isRegisterFlow: false,
+              onComplete: () => {
+                showToast("Đăng nhập thành công!", "success");
+                setTimeout(() => { window.location.href = "/"; }, 700);
+              },
+            });
+            if (res.pendingModal) {
+              resetBtn();
+            }
           })
           .catch((error) => {
             let msg = "Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản!";
             if (["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(error.code)) {
-              msg = "Email hoặc mật khẩu không chính xác!";
+              msg = "Tài khoản hoặc mật khẩu không chính xác!";
             } else if (error.code === "auth/invalid-email") {
-              msg = "Địa chỉ email không hợp lệ!";
+              msg = "Địa chỉ email hoặc mã Kiểm lâm không hợp lệ!";
             }
             showToast(msg);
-            spinner.style.display = "none";
-            btnText.textContent = "Đăng nhập";
-            document.querySelector(".btn-primary").disabled = false;
+            resetBtn();
           });
       };
 
-      window.loginGoogle = function () {
+      window.loginGoogle = async function () {
         const provider = new GoogleAuthProvider();
-        signInWithPopup(auth, provider)
-          .then(() => {
-            showToast("Đăng nhập thành công!", "success");
-            setTimeout(() => { window.location.href = "/"; }, 800);
-          })
-          .catch(() => { showToast("Đăng nhập bằng Google thất bại!"); });
+        provider.setCustomParameters({ prompt: "select_account" });
+        try {
+          const cred = await signInWithPopup(auth, provider);
+          await handleGoogleAuthResult(cred.user, {
+            isRegisterFlow: false,
+            onComplete: (data) => {
+              const roleMsg = data && data.role === "ranger"
+                ? `Đăng nhập Kiểm lâm thành công${data.ranger_code ? " (" + data.ranger_code + ")" : ""}!`
+                : "Đăng nhập thành công!";
+              showToast(roleMsg, "success");
+              setTimeout(() => { window.location.href = "/"; }, 700);
+            },
+          });
+        } catch (err) {
+          showToast(err?.message || "Đăng nhập bằng Google thất bại!");
+        }
+      };
+
+      window.loginGuest = async function () {
+        try {
+          await signOut(auth).catch(() => {});
+          await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+          localStorage.setItem("tete_guest_mode", "1");
+          showToast("Đang vào chế độ Khách!", "success");
+          setTimeout(() => { window.location.href = "/"; }, 500);
+        } catch (err) {
+          showToast("Không thể vào chế độ Khách!");
+        }
       };
     </script>
   </body>

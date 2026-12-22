@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Ranger Monitor AI - Hệ Thống Giám Sát Camera Kép</title>
+  <title>Giám Sát TeTe - Hệ Thống Camera Kép</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -32,7 +32,7 @@
 
     body {
       background-color: var(--bg-dark-green);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -115,7 +115,7 @@
       background: rgba(139, 195, 74, 0.15);
       border: 1px solid rgba(139, 195, 74, 0.3);
       color: var(--accent-green);
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
       font-weight: 600;
     }
 
@@ -527,7 +527,7 @@
         Trang Chủ
       </a>
       <div class="brand-title">
-        <span>Ranger Monitor</span>
+        <span>Giám Sát TeTe</span>
         <small id="currentModeBadge">{{ 'Phát Hiện Thợ Săn' if mode == 'hunter' else 'Quan Trắc Động Vật' }}</small>
       </div>
     </div>
@@ -541,7 +541,7 @@
         title="Quan trắc động vật hoang dã (Tê Tê, Cầy Vòi Mốc)"
       >
         <span class="dot"></span>
-        <span>Animal Spot (Camera Động Vật)</span>
+        <span>Camera Động Vật</span>
       </a>
 
       <a
@@ -551,7 +551,7 @@
         title="Nhận diện thợ săn, súng săn và người xâm nhập rừng"
       >
         <span class="dot"></span>
-        <span>Hunter Spot (Camera Thợ Săn)</span>
+        <span>Camera Thợ Săn</span>
       </a>
     </nav>
 
@@ -572,7 +572,7 @@
       </span>
       <span>• Nhấp vào khung hình để phóng to toàn màn hình</span>
     </div>
-    <div style="font-family:'JetBrains Mono', monospace; font-size:11.5px;">
+    <div style="font-family:'Be Vietnam Pro', 'Segoe UI', sans-serif; font-size:12px;">
       AI Engine: {{ 'Teachable Machine TF.js' if mode == 'hunter' else 'YOLOv8 + CLIP Zero-Shot' }}
     </div>
   </div>

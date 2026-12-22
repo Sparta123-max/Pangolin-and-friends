@@ -8,10 +8,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta charset="utf-8" />
     <meta http-equiv="pragma" content="no-cache" />
-    <title>Mini Game Tê Tê – Ranger Monitor AI</title>
+    <title>Trò Chơi Tê Tê – Giám Sát TeTe</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
 
     <style>
         :root {
@@ -23,7 +23,7 @@
             --emerald: #2e7d32;
             --text-primary: #edf7ee;
             --text-muted: #8fae92;
-            --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-sans: "Be Vietnam Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         * {
@@ -114,10 +114,14 @@
 
         .nav-actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
         }
+        .nav-actions::-webkit-scrollbar { display: none; }
+        .nav-actions .tete-btn { padding: 6px 11px; font-size: 12px; flex-shrink: 0; white-space: nowrap; }
 
         .tete-btn {
             padding: 7px 14px;
@@ -487,14 +491,14 @@
     <header class="tete-top-nav" aria-label="Navigation">
         <a href="/" class="brand-group">
             <div class="brand-name">
-                TeTe <small>Mini Game</small>
+                TeTe <small>Trò Chơi Nhỏ</small>
             </div>
         </a>
         <nav class="nav-actions">
-            <button class="tete-btn primary" onclick="location.href='/'">Dashboard</button>
+            <button class="tete-btn primary" onclick="location.href='/'">Trang chủ</button>
             <button class="tete-btn" onclick="location.href='/species'">Sổ Tay Tê Tê</button>
-            <button class="tete-btn" onclick="location.href='/map'">Animal Spot</button>
-            <button class="tete-btn" onclick="location.href='/about'">About us</button>
+            <button class="tete-btn" onclick="location.href='/map'">Điểm Động Vật</button>
+            <button class="tete-btn" onclick="location.href='/about'">Về Chúng Tôi</button>
             <button class="tete-btn" onclick="location.href='/visitors'">Thống kê truy cập</button>
         </nav>
     </header>
@@ -506,7 +510,7 @@
                 <!-- Centered Loading Overlay (In the middle of the game screen) -->
                 <div class="game-loading-overlay" id="game-loading-overlay">
                     <div class="game-loading-spinner"></div>
-                    <div class="game-loading-title">Đang tải Mini Game Tê Tê...</div>
+                    <div class="game-loading-title">Đang tải Trò Chơi Tê Tê...</div>
                     <div class="game-loading-sub">Vui lòng chờ một chút</div>
                 </div>
 

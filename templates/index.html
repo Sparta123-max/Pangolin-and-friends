@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ranger Monitor AI - Hệ Thống Quan Trắc Sinh Thái</title>
+  <title>TeTe - Hệ Thống Quan Trắc Sinh Thái AI</title>
   <meta name="description" content="Hệ thống giám sát động vật hoang dã thời gian thực với AI - Theo dõi Tê Tê, Cầy Vòi Mốc và ngăn chặn xâm nhập rừng trái phép." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -32,8 +32,8 @@
       --border: rgba(129, 199, 132, 0.14);
       --border-strong: rgba(165, 214, 167, 0.38);
       --glow: rgba(129, 199, 132, 0.28);
-      --font-serif: "Playfair Display", Georgia, serif;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Be Vietnam Pro", "Segoe UI", sans-serif;
+      --font-sans: "Be Vietnam Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
       --radius-sm: 10px;
       --radius-md: 16px;
       --radius-lg: 22px;
@@ -106,12 +106,12 @@
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-bottom: 1px solid var(--border);
-      padding: 0 28px;
+      padding: 0 18px;
       height: 60px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       box-shadow: 0 1px 0 rgba(255,255,255,0.04), 0 4px 24px rgba(0,0,0,0.35);
     }
 
@@ -169,9 +169,19 @@
 
     .nav-actions {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-actions::-webkit-scrollbar { display: none; }
+
+    .nav-actions .btn {
+      padding: 6px 10px;
+      font-size: 12px;
+      flex-shrink: 0;
     }
 
     /* ===== BUTTONS ===== */
@@ -799,18 +809,19 @@
       <img class="brand-logo" src="{{ url_for('static', filename='images/tete-logo.png') }}" alt="TeTe" />
       <div class="brand-title-wrap">
         <span class="main-name">TeTe</span>
-        <span class="sub-name">Ranger Monitor AI</span>
+        <span class="sub-name">Giám Sát Sinh Thái AI</span>
       </div>
     </a>
     <nav class="nav-actions">
-      <button class="btn scan-btn" onclick="location.href='/scan'">Import Card ID</button>
+      <button class="btn scan-btn" onclick="location.href='/scan'">Quét Thẻ Nhớ AI</button>
+      <button class="btn" onclick="location.href='/evaluate'">Đánh giá AI</button>
       <button class="btn" onclick="location.href='/species'">Sổ Tay Tê Tê</button>
-      <button class="btn" onclick="location.href='/game'">Mini Game</button>
-      <button class="btn" onclick="location.href='/about'">About Us</button>
-      <button class="btn" onclick="location.href='/map'">Animal Spot</button>
-      <button class="btn" onclick="location.href='/hunter_spot'">Hunter Spot</button>
+      <button class="btn" onclick="location.href='/game'">Trò Chơi Tê Tê</button>
+      <button class="btn" onclick="location.href='/about'">Về Chúng Tôi</button>
+      <button class="btn" onclick="location.href='/map'">Điểm Động Vật</button>
+      <button class="btn" onclick="location.href='/hunter_spot'">Cảnh Báo Thợ Săn</button>
       <button class="btn" onclick="location.href='/visitors'">Thống kê truy cập</button>
-      <button class="btn login-btn-header" onclick="location.href='/login'">Login</button>
+      <button class="btn login-btn-header" onclick="location.href='/login'">Đăng nhập</button>
     </nav>
   </header>
 
@@ -851,7 +862,7 @@
       <div class="card stat-metric-card">
         <div class="label">Tự động cập nhật</div>
         <div class="row">
-          <div class="value" id="refresh-state">ON</div>
+          <div class="value" id="refresh-state">Đang bật</div>
           <button class="btn" id="refresh-now">Làm mới</button>
         </div>
         <div class="events-sub">Dữ liệu liên tục đồng bộ từ hệ thống camera AI.</div>
@@ -887,6 +898,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+    import { openGoogleRoleChooser } from "{{ url_for('static', filename='google_role_flow.js') }}";
 
     const firebaseConfig = {
       apiKey: "AIzaSyB2P5IXOSxwVPz9BKka5Z_VAHwO8f_woGY",
@@ -906,29 +918,72 @@
     const header   = document.querySelector("body > header");
     const mainEl   = document.querySelector("body > main");
 
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        authGate.classList.remove("visible");
-        header.style.visibility = "visible";
-        header.style.pointerEvents = "auto";
-        mainEl.style.visibility = "visible";
-        mainEl.style.pointerEvents = "auto";
+    function unlockDashboard() {
+      authGate.classList.remove("visible");
+      header.style.visibility = "visible";
+      header.style.pointerEvents = "auto";
+      mainEl.style.visibility = "visible";
+      mainEl.style.pointerEvents = "auto";
+      loginBtn.textContent = "Đăng xuất";
+      loginBtn.onclick = logout;
+    }
 
-        loginBtn.textContent = `${user.email} | Logout`;
-        loginBtn.onclick = logout;
+    function lockDashboard() {
+      authGate.classList.add("visible");
+      header.style.visibility = "hidden";
+      header.style.pointerEvents = "none";
+      mainEl.style.visibility = "hidden";
+      mainEl.style.pointerEvents = "none";
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        localStorage.removeItem("tete_guest_mode");
+        try {
+          const idToken = await user.getIdToken();
+          const resp = await fetch("/api/auth/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id_token: idToken }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok && data.needs_role_selection && !data.is_admin) {
+            lockDashboard();
+            await openGoogleRoleChooser(user, {
+              currentRole: data.role || "pending",
+              onComplete: () => { unlockDashboard(); },
+            });
+            return;
+          }
+        } catch (_) {}
+
+        unlockDashboard();
       } else {
-        authGate.classList.add("visible");
-        header.style.visibility = "hidden";
-        header.style.pointerEvents = "none";
-        mainEl.style.visibility = "hidden";
-        mainEl.style.pointerEvents = "none";
+        try {
+          const statusResp = await fetch("/api/auth/status");
+          const statusData = await statusResp.json().catch(() => ({}));
+          if (statusResp.ok && statusData.authenticated && statusData.is_admin) {
+            localStorage.removeItem("tete_guest_mode");
+            unlockDashboard();
+            return;
+          }
+        } catch (_) {}
+
+        if (localStorage.getItem("tete_guest_mode") === "1") {
+          unlockDashboard();
+          fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+        } else {
+          lockDashboard();
+        }
       }
     });
 
     function logout() {
+      localStorage.removeItem("tete_guest_mode");
+      fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+
       signOut(auth)
-        .then(() => window.location.reload())
-        .catch((error) => alert(error.message));
+        .finally(() => { window.location.href = "/login"; });
     }
   </script>
 

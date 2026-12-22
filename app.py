@@ -1,71 +1,75 @@
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, session
+import base64
+from functools import wraps
+import hashlib
+import json
 import os
 import random
+import secrets
 import sqlite3
+import time
 import uuid
 from pathlib import Path
 from typing import Optional
 from datetime import datetime, timezone
-from ultralytics import YOLO, YOLOWorld
 import cv2
 import numpy as np
 from PIL import Image
 
+from ai_engine import WildlifeAIEngine, TARGET_CLASSES, CLASS_VI_MAP
+from evaluator import evaluate_dataset, parse_yolo_txt_labels, normalize_gt_label
+
 app = Flask(__name__)
+app.secret_key = os.environ.get(
+    "FLASK_SECRET_KEY",
+    hashlib.sha256(f"tete-ranger-monitor-{os.path.abspath(__file__)}".encode()).hexdigest(),
+)
 UPLOAD_FOLDER = "uploads"
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
-TARGET_CLASSES = ["pangolin", "masked palm civet"]
-CLASS_VI_MAP = {
-    "pangolin": "Tê Tê",
-    "masked palm civet": "Cầy Vòi Mốc",
-    "tete": "Tê Tê",
-    "te_te": "Tê Tê",
-    "cầy vòi mốc": "Cầy Vòi Mốc",
-    "cay_voi_moc": "Cầy Vòi Mốc"
+# Danh sách email Admin được phép truy cập /scan và /evaluate (còn lại đều là Guest)
+ADMIN_EMAILS = {
+    e.strip().lower()
+    for e in os.environ.get("ADMIN_EMAILS", "trancongvinh601@gmail.com").split(",")
+    if e.strip()
 }
+FIREBASE_PROJECT_ID = "test-7a841"
 
-# 1. Initialize YOLO-World model for open-vocabulary detection
-yolo_world_model = None
-try:
-    yolo_world_model = YOLOWorld("yolov8s-worldv2.pt")
-    yolo_world_model.set_classes(TARGET_CLASSES)
-    print("YOLO-World model initialized with classes:", TARGET_CLASSES)
-except Exception as e:
-    print(f"Warning: Could not initialize YOLO-World model: {e}")
-    yolo_world_model = None
 
-# 2. YOLO fine-tuned models
-# 2a. manhnd_best_model.pt (mô hình gốc PyTorch không nén để kiểm tra độ chính xác)
-manhnd_model_path = os.path.join(app.root_path, "static", "onxx_model", "manhnd_best_model.pt")
-manhnd_model = None
-try:
-    if os.path.exists(manhnd_model_path):
-        manhnd_model = YOLO(manhnd_model_path)
-        print("Loaded manhnd_best_model.pt successfully. Classes:", manhnd_model.names)
-    else:
-        print(f"Warning: File not found at {manhnd_model_path}")
-except Exception as e:
-    print(f"Warning: Could not load manhnd_best_model.pt: {e}")
-    manhnd_model = None
+def _decode_firebase_jwt_claims(id_token: str) -> Optional[dict]:
+    """Decode and validate structural/claim invariants of a Firebase Auth ID token."""
+    if not id_token or id_token.count(".") != 2:
+        return None
+    try:
+        payload_b64 = id_token.split(".")[1]
+        padding = "=" * (-len(payload_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(payload_b64 + padding).decode("utf-8"))
+        if payload.get("aud") != FIREBASE_PROJECT_ID:
+            return None
+        if payload.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}":
+            return None
+        exp = float(payload.get("exp", 0))
+        if exp <= time.time():
+            return None
+        return payload
+    except Exception:
+        return None
 
-# 2b. Legacy / fine-tuned YOLOv8 model fallback
-yolo_model_path = os.path.join(app.root_path, "static", "my_model", "best.pt")
-try:
-    yolo_model = YOLO(yolo_model_path)
-    print("YOLOv8 best.pt loaded. Classes:", yolo_model.names)
-except Exception as e:
-    print(f"Warning: Could not load YOLOv8 model: {e}")
-    yolo_model = None
 
-# 3. Initialize CLIP zero-shot classification pipeline
-clip_classifier = None
-try:
-    from transformers import pipeline
-    clip_classifier = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32")
-    print("CLIP zero-shot classifier initialized.")
-except Exception as e:
-    print(f"Warning: Could not initialize CLIP classifier: {e}")
+def _is_admin_email(email: Optional[str]) -> bool:
+    return bool(email and email.strip().lower() in ADMIN_EMAILS)
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("is_admin"):
+            return jsonify({"error": "Chỉ Admin mới có quyền truy cập chức năng này."}), 403
+        return fn(*args, **kwargs)
+    return wrapper
+
+# Unified High-Accuracy AI Engine (YOLO26n manhnd + YOLOv8 best + CLAHE + local CLIP ViT-B-32)
+ai_engine = WildlifeAIEngine(app.root_path)
 
 
 if not os.path.exists(UPLOAD_FOLDER):
@@ -131,6 +135,55 @@ def _init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                google_email TEXT UNIQUE NOT NULL,
+                display_name TEXT,
+                role TEXT NOT NULL,
+                ranger_code TEXT UNIQUE,
+                ranger_username TEXT UNIQUE,
+                ranger_password_hash TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+
+
+def _hash_password(raw_password: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", raw_password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
+    return f"{salt}${dk}"
+
+
+def _verify_password(raw_password: str, stored_hash: Optional[str]) -> bool:
+    if not raw_password or not stored_hash or "$" not in stored_hash:
+        return False
+    salt, expected_dk = stored_hash.split("$", 1)
+    dk = hashlib.pbkdf2_hmac("sha256", raw_password.encode("utf-8"), salt.encode("utf-8"), 100_000).hex()
+    return secrets.compare_digest(dk, expected_dk)
+
+
+def _generate_ranger_credentials(conn: sqlite3.Connection) -> tuple[str, str, str]:
+    """Generate unique ranger code, username, and strong readable password."""
+    row = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM user_accounts").fetchone()
+    seq = int(row["next_id"]) if row else 1
+    while True:
+        ranger_code = f"KL-{seq:04d}"
+        ranger_username = f"kl{seq:04d}@kiemlam.tete.vn"
+        exists = conn.execute(
+            "SELECT 1 FROM user_accounts WHERE ranger_code = ? OR ranger_username = ?",
+            (ranger_code, ranger_username),
+        ).fetchone()
+        if not exists:
+            break
+        seq += 1
+
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
+    raw_password = "KL@" + "".join(secrets.choice(alphabet) for _ in range(8))
+    return ranger_code, ranger_username, raw_password
 
 
 def _utc_now_iso():
@@ -187,6 +240,7 @@ PAGE_NAME_MAP = {
     "/register": "Đăng ký",
     "/visitors": "Thống kê truy cập",
     "/traffic": "Thống kê truy cập",
+    "/evaluate": "Đánh giá AI",
 }
 
 
@@ -625,125 +679,332 @@ def analyze():
 
 @app.route("/api/predict", methods=["POST"])
 def predict_api():
+    """High-accuracy endpoint used by live CCTV monitoring (Ensemble by default)."""
     if "image" not in request.files and "file" not in request.files:
         return jsonify({"error": "No image file provided"}), 400
-        
+
     file = request.files.get("image") or request.files.get("file")
     img_bytes = file.read()
-    
     nparr = np.frombuffer(img_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    
+
     if img is None:
         return jsonify({"error": "Invalid image format"}), 400
-        
-    h, w, _ = img.shape
-    detections = []
-    
-    # 1. Primary open-vocabulary detection with YOLO-World
-    if yolo_world_model is not None:
-        try:
-            results = yolo_world_model(img, conf=0.15)
-            for r in results:
-                boxes = r.boxes
-                for box in boxes:
-                    x1, y1, x2, y2 = box.xyxy[0].tolist()
-                    conf = float(box.conf[0])
-                    cls_id = int(box.cls[0])
-                    raw_cls = r.names[cls_id] if hasattr(r, 'names') and cls_id in r.names else TARGET_CLASSES[cls_id if cls_id < len(TARGET_CLASSES) else 0]
-                    
-                    cls_name = raw_cls.lower()
-                    if "civet" in cls_name or "masked" in cls_name:
-                        standard_name = "masked palm civet"
-                    elif "pangolin" in cls_name or "tete" in cls_name:
-                        standard_name = "pangolin"
-                    else:
-                        standard_name = raw_cls
-                        
-                    label_vi = CLASS_VI_MAP.get(standard_name.lower(), standard_name)
-                    detections.append({
-                        "box": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)],
-                        "confidence": round(conf, 3),
-                        "class": standard_name,
-                        "label_vi": label_vi,
-                        "source": "YOLO-World"
-                    })
-        except Exception as e:
-            print("YOLO-World prediction error:", e)
-            
-    # 2. Fallback detection with YOLOv8 best.pt if needed
-    if not detections and yolo_model is not None:
-        try:
-            results = yolo_model(img, conf=0.2)
-            for r in results:
-                boxes = r.boxes
-                for box in boxes:
-                    x1, y1, x2, y2 = box.xyxy[0].tolist()
-                    conf = float(box.conf[0])
-                    cls_id = int(box.cls[0])
-                    raw_name = str(r.names[cls_id]) if hasattr(r, 'names') and cls_id in r.names else str(cls_id)
-                    lower_name = raw_name.lower()
-                    
-                    if any(k in lower_name for k in ["tete", "te_te", "pangolin", "0"]):
-                        standard_name = "pangolin"
-                    elif any(k in lower_name for k in ["civet", "cay_voi_moc", "masked"]):
-                        standard_name = "masked palm civet"
-                    else:
-                        standard_name = raw_name
-                        
-                    label_vi = CLASS_VI_MAP.get(standard_name.lower(), standard_name)
-                    detections.append({
-                        "box": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)],
-                        "confidence": round(conf, 3),
-                        "class": standard_name,
-                        "label_vi": label_vi,
-                        "source": "YOLOv8"
-                    })
-        except Exception as e:
-            print("YOLOv8 prediction error:", e)
 
-    # 3. CLIP zero-shot classification evaluation & proposal fallback
-    clip_result = None
-    if clip_classifier is not None:
-        try:
-            pil_img = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-            clip_res = clip_classifier(
-                pil_img, 
-                candidate_labels=["a photo of a pangolin", "a photo of a masked palm civet", "a photo of an empty forest or background"]
-            )
-            top_pred = clip_res[0]
-            label = top_pred["label"]
-            score = top_pred["score"]
-            
-            if "pangolin" in label and score >= 0.35:
-                clip_result = {"class": "pangolin", "label_vi": "Tê Tê", "confidence": round(score, 3)}
-            elif "masked palm civet" in label and score >= 0.35:
-                clip_result = {"class": "masked palm civet", "label_vi": "Cầy Vòi Mốc", "confidence": round(score, 3)}
-                
-            if not detections and clip_result:
-                detections.append({
-                    "box": [round(w * 0.15, 1), round(h * 0.15, 1), round(w * 0.85, 1), round(h * 0.85, 1)],
-                    "confidence": clip_result["confidence"],
-                    "class": clip_result["class"],
-                    "label_vi": clip_result["label_vi"],
-                    "source": "CLIP"
-                })
-        except Exception as e:
-            print("CLIP classification error:", e)
-            
+    mode = (request.args.get("mode") or "ensemble").strip()
+    try:
+        conf_thresh = float(request.args.get("conf", 0.25))
+    except ValueError:
+        conf_thresh = 0.25
+
+    res = ai_engine.predict(img, mode=mode, conf_thresh=conf_thresh)
     return jsonify({
-        "detections": detections,
-        "clip_info": clip_result,
-        "image_size": [w, h]
+        "detections": res["detections"],
+        "clip_info": res.get("clip_info"),
+        "image_size": res["image_size"],
+        "latency_ms": res["latency_ms"],
+        "model": res["model"],
+    })
+
+
+@app.route("/api/auth/sync", methods=["POST"])
+def auth_sync():
+    """Verify Firebase Auth token claims and sync role into server session."""
+    data = request.get_json(silent=True) or {}
+    id_token = (data.get("id_token") or "").strip()
+
+    if not id_token:
+        # Preserve explicit machine-issued ranger local session unless caller explicitly clears via /api/auth/logout
+        if session.get("login_type") == "ranger_local" and session.get("is_admin") and not data.get("force_clear"):
+            return jsonify({
+                "authenticated": True,
+                "is_admin": True,
+                "role": "ranger",
+                "has_registered_role": True,
+                "needs_role_selection": False,
+                "email": session.get("user_email", ""),
+                "ranger_code": session.get("ranger_code", ""),
+                "ranger_username": session.get("ranger_username", ""),
+                "login_type": "ranger_local",
+            })
+        session.clear()
+        return jsonify({
+            "authenticated": False,
+            "is_admin": False,
+            "role": "guest",
+            "has_registered_role": False,
+            "needs_role_selection": False,
+            "email": "",
+        })
+
+    claims = _decode_firebase_jwt_claims(id_token)
+    if not claims:
+        session.clear()
+        return jsonify({
+            "authenticated": False,
+            "is_admin": False,
+            "role": "guest",
+            "has_registered_role": False,
+            "needs_role_selection": False,
+            "email": "",
+            "error": "Token không hợp lệ hoặc đã hết hạn.",
+        }), 401
+
+    email = (claims.get("email") or "").strip().lower()
+    display_name = (claims.get("name") or email.split("@")[0]).strip()
+
+    with _db() as conn:
+        acct = conn.execute(
+            "SELECT * FROM user_accounts WHERE google_email = ?",
+            (email,),
+        ).fetchone()
+
+    if acct:
+        role = acct["role"]
+        is_admin = role == "ranger"
+        session["user_email"] = email
+        session["display_name"] = acct["display_name"] or display_name
+        session["user_role"] = role
+        session["is_admin"] = is_admin
+        session["ranger_code"] = acct["ranger_code"] or ""
+        session["ranger_username"] = acct["ranger_username"] or ""
+        session["login_type"] = "firebase"
+        return jsonify({
+            "authenticated": True,
+            "is_admin": is_admin,
+            "role": role,
+            "has_registered_role": True,
+            "needs_role_selection": False,
+            "email": email,
+            "display_name": session["display_name"],
+            "ranger_code": session["ranger_code"],
+            "ranger_username": session["ranger_username"],
+            "login_type": "firebase",
+        })
+
+    # Google account chưa chọn Khách hoặc Kiểm lâm
+    legacy_admin = _is_admin_email(email)
+    session["user_email"] = email
+    session["display_name"] = display_name
+    session["user_role"] = "admin" if legacy_admin else "pending"
+    session["is_admin"] = legacy_admin
+    session["ranger_code"] = ""
+    session["ranger_username"] = ""
+    session["login_type"] = "firebase"
+    return jsonify({
+        "authenticated": True,
+        "is_admin": legacy_admin,
+        "role": "admin" if legacy_admin else "pending",
+        "has_registered_role": False,
+        "needs_role_selection": True,
+        "email": email,
+        "display_name": display_name,
+        "ranger_code": "",
+        "ranger_username": "",
+        "login_type": "firebase",
+    })
+
+
+@app.route("/api/auth/select-role", methods=["POST"])
+def auth_select_role():
+    """Choose Guest ('guest') or Ranger ('ranger') after Google registration/login; issues Ranger credentials if Ranger."""
+    data = request.get_json(silent=True) or {}
+    id_token = (data.get("id_token") or "").strip()
+    role = (data.get("role") or "").strip().lower()
+
+    if role not in ("guest", "ranger"):
+        return jsonify({"error": "Vai trò không hợp lệ. Vui lòng chọn Khách hoặc Kiểm lâm."}), 400
+
+    claims = _decode_firebase_jwt_claims(id_token)
+    if not claims:
+        return jsonify({"error": "Phiên Google không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại."}), 401
+
+    email = (claims.get("email") or "").strip().lower()
+    if not email:
+        return jsonify({"error": "Không tìm thấy địa chỉ email từ tài khoản Google."}), 400
+    display_name = (claims.get("name") or email.split("@")[0]).strip()
+    now = _utc_now_iso()
+
+    issued_password = None
+    already_issued = False
+
+    with _db() as conn:
+        existing = conn.execute(
+            "SELECT * FROM user_accounts WHERE google_email = ?",
+            (email,),
+        ).fetchone()
+
+        if role == "guest":
+            if existing and existing["role"] == "ranger" and existing["ranger_code"]:
+                # Giữ lại mã Kiểm lâm cũ hay chuyển sang guest nếu người dùng chủ động chọn Khách
+                conn.execute(
+                    "UPDATE user_accounts SET role = 'guest', display_name = ?, updated_at = ? WHERE id = ?",
+                    (display_name, now, existing["id"]),
+                )
+            elif existing:
+                conn.execute(
+                    "UPDATE user_accounts SET role = 'guest', display_name = ?, updated_at = ? WHERE id = ?",
+                    (display_name, now, existing["id"]),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO user_accounts
+                    (google_email, display_name, role, ranger_code, ranger_username, ranger_password_hash, created_at, updated_at)
+                    VALUES (?, ?, 'guest', NULL, NULL, NULL, ?, ?)
+                    """,
+                    (email, display_name, now, now),
+                )
+            conn.commit()
+
+            session["user_email"] = email
+            session["display_name"] = display_name
+            session["user_role"] = "guest"
+            session["is_admin"] = False
+            session["ranger_code"] = ""
+            session["ranger_username"] = ""
+            session["login_type"] = "firebase"
+            return jsonify({
+                "ok": True,
+                "role": "guest",
+                "is_admin": False,
+                "email": email,
+                "display_name": display_name,
+            })
+
+        # role == "ranger" -> Máy cấp tài khoản Kiểm lâm cho họ
+        if existing and existing["ranger_code"] and existing["ranger_password_hash"]:
+            ranger_code = existing["ranger_code"]
+            ranger_username = existing["ranger_username"]
+            already_issued = True
+            conn.execute(
+                "UPDATE user_accounts SET role = 'ranger', display_name = ?, updated_at = ? WHERE id = ?",
+                (display_name, now, existing["id"]),
+            )
+        else:
+            ranger_code, ranger_username, issued_password = _generate_ranger_credentials(conn)
+            pw_hash = _hash_password(issued_password)
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE user_accounts
+                    SET role = 'ranger', display_name = ?, ranger_code = ?, ranger_username = ?,
+                        ranger_password_hash = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (display_name, ranger_code, ranger_username, pw_hash, now, existing["id"]),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO user_accounts
+                    (google_email, display_name, role, ranger_code, ranger_username, ranger_password_hash, created_at, updated_at)
+                    VALUES (?, ?, 'ranger', ?, ?, ?, ?, ?)
+                    """,
+                    (email, display_name, ranger_code, ranger_username, pw_hash, now, now),
+                )
+        conn.commit()
+
+    session["user_email"] = email
+    session["display_name"] = display_name
+    session["user_role"] = "ranger"
+    session["is_admin"] = True
+    session["ranger_code"] = ranger_code
+    session["ranger_username"] = ranger_username
+    session["login_type"] = "firebase"
+
+    return jsonify({
+        "ok": True,
+        "role": "ranger",
+        "is_admin": True,
+        "email": email,
+        "display_name": display_name,
+        "already_issued": already_issued,
+        "issued_account": {
+            "ranger_code": ranger_code,
+            "username": ranger_username,
+            "password": issued_password,
+            "google_email": email,
+            "role_label": "Kiểm lâm (Quản trị viên)",
+        },
+    })
+
+
+@app.route("/api/auth/ranger-login", methods=["POST"])
+def auth_ranger_login():
+    """Authenticate using machine-issued Ranger account (KL-XXXX or klXXXX@kiemlam.tete.vn + password)."""
+    data = request.get_json(silent=True) or {}
+    identifier = (data.get("identifier") or data.get("email") or "").strip()
+    password = (data.get("password") or "").strip()
+
+    if not identifier or not password:
+        return jsonify({"error": "Vui lòng nhập đầy đủ tài khoản và mật khẩu."}), 400
+
+    ident_lower = identifier.lower()
+    ident_upper = identifier.upper()
+
+    with _db() as conn:
+        acct = conn.execute(
+            """
+            SELECT * FROM user_accounts
+            WHERE LOWER(ranger_username) = ? OR UPPER(ranger_code) = ?
+            """,
+            (ident_lower, ident_upper),
+        ).fetchone()
+
+    if not acct:
+        return jsonify({"not_ranger_account": True, "error": "Không tìm thấy tài khoản Kiểm lâm."}), 404
+
+    if acct["role"] != "ranger" or not _verify_password(password, acct["ranger_password_hash"]):
+        return jsonify({"error": "Mật khẩu tài khoản Kiểm lâm không chính xác!"}), 401
+
+    session["user_email"] = acct["google_email"]
+    session["display_name"] = acct["display_name"] or acct["ranger_code"]
+    session["user_role"] = "ranger"
+    session["is_admin"] = True
+    session["ranger_code"] = acct["ranger_code"]
+    session["ranger_username"] = acct["ranger_username"]
+    session["login_type"] = "ranger_local"
+
+    return jsonify({
+        "ok": True,
+        "role": "ranger",
+        "is_admin": True,
+        "email": acct["google_email"],
+        "ranger_code": acct["ranger_code"],
+        "ranger_username": acct["ranger_username"],
+        "display_name": session["display_name"],
+    })
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    session.clear()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/status", methods=["GET"])
+def auth_status():
+    is_admin = bool(session.get("is_admin"))
+    user_email = session.get("user_email", "")
+    login_type = session.get("login_type", "")
+    authenticated = bool(user_email or login_type == "ranger_local")
+    return jsonify({
+        "authenticated": authenticated,
+        "is_admin": is_admin,
+        "role": session.get("user_role") or ("admin" if is_admin else "guest"),
+        "email": user_email,
+        "ranger_code": session.get("ranger_code", ""),
+        "ranger_username": session.get("ranger_username", ""),
+        "display_name": session.get("display_name", ""),
+        "login_type": login_type,
     })
 
 
 @app.route("/api/predict_pt", methods=["POST"])
+@admin_required
 def predict_pt_api():
-    """Endpoint suy luận trực tiếp với file model PyTorch gốc (manhnd_best_model.pt) không nén."""
-    if manhnd_model is None:
-        return jsonify({"error": "Model manhnd_best_model.pt chưa được khởi tạo hoặc không tìm thấy."}), 500
-
+    """Suy luận độ chính xác cao (Ensemble YOLO26n + YOLOv8 + CLAHE + CLIP) hoặc model đơn lẻ."""
     if "image" not in request.files and "file" not in request.files:
         return jsonify({"error": "No image file provided"}), 400
 
@@ -755,73 +1016,180 @@ def predict_pt_api():
     if img is None:
         return jsonify({"error": "Invalid image format"}), 400
 
-    h, w, _ = img.shape
-    detections = []
-    conf_thresh = float(request.args.get("conf", 0.25))
+    mode = (request.args.get("mode") or "ensemble").strip()
+    try:
+        conf_thresh = float(request.args.get("conf", 0.25))
+    except ValueError:
+        conf_thresh = 0.25
 
     try:
-        results = manhnd_model(img, conf=conf_thresh)
-        for r in results:
-            boxes = r.boxes
-            for box in boxes:
-                x1, y1, x2, y2 = box.xyxy[0].tolist()
-                conf = float(box.conf[0])
-                cls_id = int(box.cls[0])
-                raw_name = str(r.names[cls_id]) if hasattr(r, 'names') and cls_id in r.names else str(cls_id)
-                lower_name = raw_name.lower()
-
-                if "pangolin" in lower_name or "tete" in lower_name or cls_id == 0:
-                    standard_name = "pangolin"
-                    result_type = "tete"
-                elif "civet" in lower_name or "masked" in lower_name or cls_id == 1:
-                    standard_name = "masked palm civet"
-                    result_type = "civet"
-                else:
-                    standard_name = raw_name
-                    result_type = "unknown"
-
-                label_vi = CLASS_VI_MAP.get(standard_name.lower(), standard_name)
-                detections.append({
-                    "box": [round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)],
-                    "confidence": round(conf, 3),
-                    "class": standard_name,
-                    "label_vi": label_vi,
-                    "type": result_type,
-                    "source": "YOLO-PT (manhnd_best_model.pt)"
-                })
-
-        # Sắp xếp theo confidence giảm dần
-        detections.sort(key=lambda d: d["confidence"], reverse=True)
-
-        type_detected = "unknown"
-        has_tete = any(d["type"] == "tete" for d in detections)
-        has_civet = any(d["type"] == "civet" for d in detections)
-        if has_tete and has_civet:
-            type_detected = detections[0]["type"]
-        elif has_tete:
-            type_detected = "tete"
-        elif has_civet:
-            type_detected = "civet"
-
-        max_conf = detections[0]["confidence"] if detections else 0.0
-        all_scores = [
-            {"className": f"{d['label_vi']} ({d['class']})", "probability": d["confidence"]}
-            for d in detections
-        ]
-
-        return jsonify({
-            "success": True,
-            "type": type_detected,
-            "confidence": max_conf,
-            "detections": detections,
-            "allScores": all_scores,
-            "image_size": [w, h],
-            "model": "manhnd_best_model.pt (PyTorch Uncompressed)"
-        })
-
+        res = ai_engine.predict(img, mode=mode, conf_thresh=conf_thresh)
+        res["model"] = (
+            "Ensemble (YOLO26n + YOLOv8 + CLIP ViT-B-32)"
+            if mode == "ensemble"
+            else res["model"]
+        )
+        return jsonify(res)
     except Exception as e:
-        print("manhnd_best_model.pt prediction error:", e)
+        print("Prediction error:", e)
         return jsonify({"error": str(e)}), 500
+
+
+@app.route("/evaluate")
+def evaluate_page():
+    return render_template("evaluate.html")
+
+
+@app.route("/api/evaluate/models", methods=["GET"])
+def evaluate_models_list():
+    return jsonify({"models": ai_engine.available_models()})
+
+
+@app.route("/api/evaluate/local_samples", methods=["GET"])
+@admin_required
+def evaluate_local_samples():
+    """Return existing camera-trap / event snapshots in static/detections/images for honest audit."""
+    if not os.path.isdir(DETECTIONS_IMG_DIR):
+        return jsonify({"samples": []})
+
+    # Load verified labels from static/detections/gt_labels.json if present
+    gt_file = os.path.join(DETECTIONS_DIR, "gt_labels.json")
+    gt_map = {}
+    if os.path.isfile(gt_file):
+        try:
+            with open(gt_file, "r", encoding="utf-8") as f:
+                gt_map = json.load(f)
+        except Exception:
+            gt_map = {}
+
+    samples = []
+    for fname in sorted(os.listdir(DETECTIONS_IMG_DIR)):
+        if os.path.splitext(fname)[1].lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+            continue
+        entry = gt_map.get(fname, {})
+        samples.append({
+            "filename": fname,
+            "url": f"/static/detections/images/{fname}",
+            "gt_label": entry.get("label", ""),
+            "note": entry.get("note", ""),
+        })
+    return jsonify({"samples": samples})
+
+
+@app.route("/api/evaluate/run", methods=["POST"])
+@admin_required
+def evaluate_run_api():
+    """
+    Run genuine ground-truth evaluation on either:
+      - Uploaded images + manifest JSON (and optional YOLO .txt annotation files)
+      - Local audit snapshots with explicit user-confirmed GT labels from manifest
+    """
+    try:
+        conf_thresh = float(request.form.get("conf", 0.25))
+    except ValueError:
+        conf_thresh = 0.25
+
+    models_raw = request.form.get("models") or '["ensemble"]'
+    try:
+        model_list = json.loads(models_raw)
+        if not isinstance(model_list, list) or not model_list:
+            model_list = ["ensemble"]
+    except Exception:
+        model_list = [models_raw]
+
+    manifest_raw = request.form.get("manifest") or "[]"
+    try:
+        manifest = json.loads(manifest_raw)
+    except Exception:
+        manifest = []
+
+    use_local = request.form.get("use_local", "0") == "1"
+    samples = []
+
+    if use_local:
+        for item in manifest:
+            fname = os.path.basename(item.get("filename") or "")
+            gt_label = normalize_gt_label(item.get("gt_label") or "")
+            if not fname or not item.get("gt_label"):
+                continue
+            fpath = os.path.join(DETECTIONS_IMG_DIR, fname)
+            if not os.path.isfile(fpath):
+                continue
+            img = cv2.imread(fpath)
+            if img is None:
+                continue
+            h, w = img.shape[:2]
+            gt_boxes = []
+            if item.get("yolo_txt"):
+                parsed_lbl, gt_boxes = parse_yolo_txt_labels(item["yolo_txt"], w, h)
+                if not item.get("gt_label"):
+                    gt_label = parsed_lbl
+            samples.append({
+                "filename": fname,
+                "image_bgr": img,
+                "gt_label": gt_label,
+                "gt_boxes": gt_boxes,
+            })
+    else:
+        uploaded_files = request.files.getlist("files")
+        manifest_by_name = {
+            (m.get("filename") or ""): m for m in manifest if isinstance(m, dict)
+        }
+        # Also map YOLO .txt files by stem
+        txt_by_stem = {}
+        img_files = []
+        for f in uploaded_files:
+            fn = f.filename or ""
+            ext = os.path.splitext(fn)[1].lower()
+            if ext == ".txt":
+                stem = os.path.splitext(os.path.basename(fn))[0]
+                txt_by_stem[stem] = f.read().decode("utf-8", errors="ignore")
+            elif ext in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+                img_files.append(f)
+
+        for f in img_files:
+            fn = f.filename or ""
+            raw = f.read()
+            nparr = np.frombuffer(raw, np.uint8)
+            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+            if img is None:
+                continue
+            h, w = img.shape[:2]
+            meta = manifest_by_name.get(fn) or manifest_by_name.get(os.path.basename(fn)) or {}
+            gt_raw = (meta.get("gt_label") or "").strip()
+            stem = os.path.splitext(os.path.basename(fn))[0]
+            yolo_txt = meta.get("yolo_txt") or txt_by_stem.get(stem, "")
+
+            gt_boxes = []
+            if yolo_txt:
+                parsed_lbl, gt_boxes = parse_yolo_txt_labels(yolo_txt, w, h)
+                gt_label = normalize_gt_label(gt_raw) if gt_raw else parsed_lbl
+            elif gt_raw:
+                gt_label = normalize_gt_label(gt_raw)
+            else:
+                # Try inferring from folder name if path contains pangolin/civet/negative
+                gt_label = normalize_gt_label(os.path.dirname(fn))
+
+            samples.append({
+                "filename": fn,
+                "image_bgr": img,
+                "gt_label": gt_label,
+                "gt_boxes": gt_boxes,
+            })
+
+    if not samples:
+        return jsonify({"error": "Không có ảnh hợp lệ có nhãn Ground Truth để đánh giá."}), 400
+
+    reports = []
+    for m in model_list:
+        rep = evaluate_dataset(ai_engine, samples, mode=m, conf_thresh=conf_thresh)
+        reports.append(rep)
+
+    return jsonify({
+        "ok": True,
+        "sample_count": len(samples),
+        "reports": reports,
+    })
 
 
 if __name__ == "__main__":

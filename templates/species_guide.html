@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sổ Tay Định Danh Thực Địa - Tê Tê Java và Tê Tê Vàng</title>
-  <meta name="description" content="Tài liệu chuyên môn nhận dạng và phân biệt Tê tê Java (Manis javanica) và Tê tê Vàng (Manis pentadactyla) dành cho lực lượng kiểm lâm, tuần tra rừng và nghiên cứu thực địa." />
+  <title>Sổ tay động vật rừng Cúc Phương</title>
+  <meta name="description" content="Ghi chép về những loài vật tiêu biểu ở Vườn quốc gia Cúc Phương: Tê tê Java, Tê tê Vàng, Cầy vòi mốc, Voọc mông trắng, dấu vết ngoài rừng và cách xử lý khi gặp." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -32,9 +32,9 @@
       --danger: #ef5350;
       --border: rgba(142, 207, 145, 0.18);
       --border-strong: rgba(165, 214, 167, 0.35);
-      --font-serif: "Playfair Display", Georgia, serif;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --font-serif: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+      --font-sans: "Be Vietnam Pro", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Be Vietnam Pro", "Segoe UI", sans-serif;
       --radius-sm: 6px;
       --radius-md: 12px;
       --radius-lg: 18px;
@@ -49,7 +49,8 @@
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
-      line-height: 1.6;
+      line-height: 1.68;
+      font-size: 15px;
       -webkit-font-smoothing: antialiased;
       position: relative;
     }
@@ -102,7 +103,9 @@
       color: var(--green-300);
     }
 
-    .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-actions { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .nav-actions::-webkit-scrollbar { display: none; }
+    .nav-actions .btn { padding: 6px 11px; font-size: 12px; flex-shrink: 0; }
 
     .btn {
       padding: 7px 14px;
@@ -211,19 +214,20 @@
     }
 
     .hero-title {
-      font-family: var(--font-serif);
-      font-size: 30px;
-      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 31px;
+      font-weight: 800;
       color: #ffffff;
-      line-height: 1.25;
-      margin-bottom: 10px;
+      line-height: 1.3;
+      letter-spacing: -0.3px;
+      margin-bottom: 12px;
     }
 
     .hero-lead {
-      font-size: 14px;
-      color: var(--text-secondary);
+      font-size: 15px;
+      color: #d6ead9;
       max-width: 960px;
-      line-height: 1.65;
+      line-height: 1.72;
     }
 
     /* Metric Summary Ribbon */
@@ -303,12 +307,12 @@
 
     .field-rule-cols {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
       margin-top: 12px;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 960px) {
       .field-rule-cols { grid-template-columns: 1fr; }
     }
 
@@ -324,6 +328,7 @@
 
     .rule-box.sunda { border-left: 4px solid var(--green-400); }
     .rule-box.chinese { border-left: 4px solid var(--gold); }
+    .rule-box.civet { border-left: 4px solid #4dd0e1; }
 
     .rule-box-header {
       display: flex;
@@ -348,21 +353,22 @@
 
     .rule-box.sunda .rule-tag { background: rgba(142,207,145,0.15); color: var(--green-300); }
     .rule-box.chinese .rule-tag { background: rgba(223,178,96,0.15); color: var(--gold); }
+    .rule-box.civet .rule-tag { background: rgba(77,208,225,0.14); color: #80deea; }
 
     .rule-checklist {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--text-secondary);
+      gap: 9px;
+      font-size: 13.8px;
+      color: #d4e8d7;
     }
 
     .rule-checklist li {
       display: flex;
       align-items: baseline;
       gap: 8px;
-      line-height: 1.45;
+      line-height: 1.58;
     }
 
     .rule-checklist li strong {
@@ -381,6 +387,7 @@
 
     .rule-box.sunda .bullet-tag { background: rgba(102,187,106,0.2); color: var(--green-300); }
     .rule-box.chinese .bullet-tag { background: rgba(223,178,96,0.2); color: var(--gold); }
+    .rule-box.civet .bullet-tag { background: rgba(77,208,225,0.2); color: #80deea; }
 
     /* Search & Filter Toolbar */
     .filter-bar {
@@ -450,11 +457,11 @@
     /* Detailed Species Cards Grid */
     .species-container {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
     }
 
-    @media (max-width: 920px) {
+    @media (max-width: 1060px) {
       .species-container { grid-template-columns: 1fr; }
     }
 
@@ -472,6 +479,7 @@
 
     .species-card.sunda { border-top: 4px solid var(--green-400); }
     .species-card.chinese { border-top: 4px solid var(--gold); }
+    .species-card.civet { border-top: 4px solid #4dd0e1; }
 
     .card-head {
       display: flex;
@@ -481,21 +489,73 @@
     }
 
     .card-titles h2 {
-      font-family: var(--font-serif);
-      font-size: 24px;
-      font-weight: 700;
+      font-family: var(--font-sans);
+      font-size: 23px;
+      font-weight: 800;
       color: #ffffff;
-      margin: 4px 0 2px;
+      letter-spacing: -0.2px;
+      margin: 6px 0 2px;
     }
 
     .sci-name {
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
       font-style: italic;
       font-size: 14px;
+      font-weight: 500;
       color: var(--green-300);
     }
 
     .species-card.chinese .sci-name { color: var(--gold); }
+    .species-card.civet .sci-name { color: #80deea; }
+
+    /* Illustrated Species Figure & Caption */
+    .species-figure {
+      margin: 0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: rgba(3, 10, 4, 0.72);
+      border: 1px solid rgba(142, 207, 145, 0.16);
+    }
+
+    .species-figure img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .species-figure figcaption {
+      padding: 9px 12px;
+      font-size: 12.8px;
+      line-height: 1.5;
+      color: #c9dfc9;
+      background: rgba(4, 14, 6, 0.9);
+      border-top: 1px solid rgba(142, 207, 145, 0.12);
+    }
+
+    .sign-figure {
+      margin: 4px 0 6px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: rgba(3, 10, 4, 0.72);
+      border: 1px solid rgba(142, 207, 145, 0.14);
+    }
+
+    .sign-figure img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sign-figure figcaption {
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #b7d2b8;
+      background: rgba(4, 14, 6, 0.88);
+      border-top: 1px solid rgba(142, 207, 145, 0.1);
+    }
 
     .vernacular-names {
       font-size: 11.5px;
@@ -570,19 +630,32 @@
       border-radius: 999px;
     }
 
+    .species-card.civet .scale-bar-fill {
+      width: 85%;
+      height: 100%;
+      background: linear-gradient(90deg, #00838f, #4dd0e1);
+      border-radius: 999px;
+    }
+
+    .badge-lc {
+      background: rgba(77, 208, 225, 0.14);
+      border-color: rgba(77, 208, 225, 0.35);
+      color: #80deea;
+    }
+
     /* Anatomical Notes */
     .anatomy-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.5;
+      gap: 9px;
+      font-size: 13.8px;
+      color: #d4e8d7;
+      line-height: 1.62;
     }
 
     .anatomy-item {
       background: rgba(3, 10, 4, 0.45);
-      padding: 9px 12px;
+      padding: 10px 13px;
       border-radius: var(--radius-sm);
       border-left: 2px solid rgba(142,207,145,0.25);
     }
@@ -590,8 +663,8 @@
     .anatomy-item strong {
       color: #ffffff;
       display: block;
-      margin-bottom: 2px;
-      font-size: 12.5px;
+      margin-bottom: 3px;
+      font-size: 13.5px;
     }
 
     .card-tags {
@@ -631,21 +704,22 @@
     }
 
     .table-titles h3 {
-      font-family: var(--font-serif);
-      font-size: 20px;
+      font-family: var(--font-sans);
+      font-size: 21px;
+      font-weight: 800;
       color: #ffffff;
-      margin: 4px 0 2px;
+      margin: 6px 0 3px;
     }
 
     .table-titles p {
-      font-size: 13px;
+      font-size: 14px;
       color: var(--text-muted);
     }
 
     .comp-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 14px;
       text-align: left;
     }
 
@@ -674,12 +748,13 @@
     .td-criterion {
       font-weight: 700;
       color: #ffffff;
-      width: 24%;
+      width: 22%;
       background: rgba(0, 0, 0, 0.15);
     }
 
-    .td-sunda { width: 38%; }
-    .td-chinese { width: 38%; }
+    .td-sunda { width: 26%; }
+    .td-chinese { width: 26%; }
+    .td-civet { width: 26%; }
 
     .val-highlight {
       color: var(--green-300);
@@ -721,7 +796,7 @@
     }
 
     .sign-title {
-      font-size: 13.5px;
+      font-size: 14.5px;
       font-weight: 700;
       color: #ffffff;
       padding-bottom: 6px;
@@ -729,9 +804,9 @@
     }
 
     .sign-desc {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.45;
+      font-size: 13.5px;
+      color: #d4e8d7;
+      line-height: 1.6;
     }
 
     .sign-desc strong {
@@ -780,15 +855,15 @@
     }
 
     .step-title {
-      font-size: 13px;
+      font-size: 14.5px;
       font-weight: 700;
       color: #ffffff;
     }
 
     .step-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-      line-height: 1.45;
+      font-size: 13.5px;
+      color: #d4e8d7;
+      line-height: 1.6;
     }
 
     .step-desc b {
@@ -873,7 +948,8 @@
       font-size: 12px;
       color: var(--text-muted);
       border-top: 1px solid var(--border);
-      line-height: 1.6;
+      line-height: 1.68;
+      font-size: 15px;
     }
 
     /* Print Stylesheet */
@@ -907,17 +983,17 @@
       <img class="brand-logo" src="{{ url_for('static', filename='images/tete-logo.png') }}" alt="TeTe Logo" />
       <div class="brand-title">
         <span>TeTe</span>
-        <small>Hệ Thống Quản Lý &amp; Bảo Tồn Động Vật Hoang Dã</small>
+        <small>Theo dõi &amp; Bảo tồn ĐVHD</small>
       </div>
     </a>
     <nav class="nav-actions">
-      <a class="btn" href="/">Dashboard</a>
+      <a class="btn" href="/">Trang chủ</a>
       <a class="btn active" href="/species">Sổ Tay Tê Tê</a>
-      <a class="btn" href="/map">Animal Spot</a>
-      <a class="btn" href="/game">Mini Game</a>
-      <a class="btn" href="/about">About Us</a>
+      <a class="btn" href="/map">Điểm Động Vật</a>
+      <a class="btn" href="/game">Trò Chơi Tê Tê</a>
+      <a class="btn" href="/about">Về Chúng Tôi</a>
       <a class="btn" href="/visitors">Thống kê truy cập</a>
-      <button class="btn" onclick="window.print()" title="In hoặc lưu PDF">In Sổ Tay</button>
+      <button class="btn" onclick="window.print()" title="In hoặc lưu thành PDF">In trang này</button>
     </nav>
   </header>
 
@@ -925,36 +1001,36 @@
     <!-- Manual Hero Header -->
     <section class="manual-hero">
       <div class="manual-meta-bar">
-        <span class="manual-tag">Tài Liệu Hướng Dẫn Nghiệp Vụ Thực Địa</span>
+        <span class="manual-tag">Sổ tay động vật rừng Cúc Phương</span>
         <div class="status-badges">
-          <span class="badge badge-cr">IUCN Red List: CR (Cực kỳ nguy cấp)</span>
-          <span class="badge badge-gold">Nghị định 84/2021: Nhóm IB</span>
-          <span class="badge">CITES Phụ lục I</span>
+          <span class="badge badge-cr">Tê tê: CR • Nhóm IB</span>
+          <span class="badge badge-gold">Cầy vòi mốc: LC • Nhóm IIB</span>
+          <span class="badge">VQG Cúc Phương (Ninh Bình)</span>
         </div>
       </div>
 
-      <h1 class="hero-title">Sổ Tay Phân Biệt Thực Địa: Tê Tê Java &amp; Tê Tê Vàng</h1>
+      <h1 class="hero-title">Những loài thú tiêu biểu trong rừng Cúc Phương</h1>
       <p class="hero-lead">
-        Việt Nam là sinh cảnh tự nhiên của <strong>02 loài tê tê</strong> quý hiếm: Tê tê Java (<em>Manis javanica</em>) và Tê tê Vàng (<em>Manis pentadactyla</em>). Cả hai loài đều nằm ở cấp bảo tồn cao nhất (Cực kỳ nguy cấp - CR) và thuộc Nhóm IB động vật rừng nghiêm cấm khai thác, sử dụng vì mục đích thương mại. Tài liệu này cung cấp các chỉ số hình thái, dấu vết và quy trình cứu hộ tại chỗ phục vụ công tác tuần tra bảo vệ rừng.
+        Rừng Cúc Phương nằm trải trên vùng núi đá vôi giáp ranh Ninh Bình, Hòa Bình và Thanh Hóa. Ngoài hệ thực vật cổ thụ, đây cũng là nơi sinh sống và cứu hộ nhiều loài thú quý, nhất là <strong>Tê tê Vàng</strong>, <strong>Tê tê Java</strong> (được cứu hộ và chăm sóc nhiều tại trung tâm SVW trong vườn) và <strong>Cầy vòi mốc</strong>. Phần ghi chú dưới đây tổng hợp cách nhìn nhanh từng loài trên ảnh bẫy ảnh cũng như khi bắt gặp ngoài rừng.
       </p>
 
       <!-- Key metric indicators -->
       <div class="metric-ribbon">
         <div class="metric-card">
-          <div class="num">02 <span>/ 08 loài</span></div>
-          <div class="lbl">Phân bố tự nhiên tại VN</div>
+          <div class="num">22.408 <span>ha</span></div>
+          <div class="lbl">Diện tích rừng Cúc Phương</div>
         </div>
         <div class="metric-card">
-          <div class="num">CR <span>Cực kỳ nguy cấp</span></div>
-          <div class="lbl">Cấp bảo tồn IUCN toàn cầu</div>
+          <div class="num">3 loài <span>Trọng tâm</span></div>
+          <div class="lbl">Tê tê Java, Tê tê Vàng, Cầy vòi mốc</div>
         </div>
         <div class="metric-card">
-          <div class="num">100% <span>Dạ hành</span></div>
-          <div class="lbl">Hoạt động kiếm ăn ban đêm</div>
+          <div class="num">Ban đêm <span>Chủ yếu</span></div>
+          <div class="lbl">Giờ đi kiếm ăn của tê tê &amp; cầy</div>
         </div>
         <div class="metric-card">
-          <div class="num">Nhóm IB <span>Nghiêm cấm</span></div>
-          <div class="lbl">Bảo vệ pháp lý tối đa</div>
+          <div class="num">IB / IIB <span>Bảo vệ</span></div>
+          <div class="lbl">Theo Nghị định 84/2021</div>
         </div>
       </div>
     </section>
@@ -962,29 +1038,29 @@
     <!-- Quick Field Recognition Rule Card -->
     <section class="field-rule-card">
       <div class="field-rule-header">
-        <div class="field-rule-title">Dấu Hiệu Nhận Diện Nhanh Ngoài Hiện Trường</div>
-        <div class="field-rule-sub">3 đặc điểm trực quan nhất giúp cán bộ kiểm lâm và tuần tra phân biệt chính xác hai loài</div>
+        <div class="field-rule-title">Cách nhìn nhanh 3 loài hay gặp trong dữ liệu bẫy ảnh</div>
+        <div class="field-rule-sub">Nhìn lớp vảy hay bộ lông trước, sau đó liếc qua tai, mặt và đuôi là nhận ra ngay</div>
       </div>
 
       <div class="field-rule-cols">
         <!-- Sunda Rule -->
         <div class="rule-box sunda">
           <div class="rule-box-header">
-            <span class="rule-box-name">Tê Tê Java (Manis javanica)</span>
-            <span class="rule-tag">Miền Trung &amp; Miền Nam</span>
+            <span class="rule-box-name">Tê tê Java (Manis javanica)</span>
+            <span class="rule-tag">Trung - Nam &amp; Cứu hộ SVW</span>
           </div>
           <ul class="rule-checklist">
             <li>
               <span class="bullet-tag">01</span>
-              <span><strong>Vành tai:</strong> Không có vành tai ngoài (vành tai thoái hóa, chỉ là nếp gờ da chìm sát hộp sọ).</span>
+              <span><strong>Tai:</strong> Không thấy vành tai ngoài, nhìn sát hai bên đầu chỉ thấy một nếp da nhỏ.</span>
             </li>
             <li>
               <span class="bullet-tag">02</span>
-              <span><strong>Đuôi:</strong> Đuôi dài hơn hoặc bằng thân (35–55 cm), thon nhọn dần về đỉnh, vảy đuôi nhiều (28–30 hàng).</span>
+              <span><strong>Đuôi:</strong> Dài gần bằng hoặc hơn thân (35–55 cm), thuôn nhọn dần ra chóp, có 28–30 hàng vảy dọc đuôi.</span>
             </li>
             <li>
               <span class="bullet-tag">03</span>
-              <span><strong>Tập tính:</strong> Giỏi leo trèo cây, chóp đuôi có đệm mút quấn cành; ban ngày thường ngủ trong hốc cây cao.</span>
+              <span><strong>Thói quen:</strong> Leo cây rất giỏi, hay dùng chóp đuôi quấn cành; thường được đưa về trung tâm ở Cúc Phương để cứu hộ và phục hồi.</span>
             </li>
           </ul>
         </div>
@@ -992,21 +1068,43 @@
         <!-- Chinese Rule -->
         <div class="rule-box chinese">
           <div class="rule-box-header">
-            <span class="rule-box-name">Tê Tê Vàng (Manis pentadactyla)</span>
-            <span class="rule-tag">Miền Bắc &amp; Bắc Trung Bộ</span>
+            <span class="rule-box-name">Tê tê Vàng (Manis pentadactyla)</span>
+            <span class="rule-tag">Bản địa núi đá vôi Cúc Phương</span>
           </div>
           <ul class="rule-checklist">
             <li>
               <span class="bullet-tag">01</span>
-              <span><strong>Vành tai:</strong> Có vành tai ngoài nhô hẳn ra ngoài, quan sát thấy rất rõ ràng bằng mắt thường.</span>
+              <span><strong>Tai:</strong> Có vành tai ngoài nhô hẳn ra, đứng nhìn thoáng qua cũng thấy khá rõ.</span>
             </li>
             <li>
               <span class="bullet-tag">02</span>
-              <span><strong>Đuôi:</strong> Đuôi ngắn hơn thân rõ rệt (25–38 cm), to bè, chóp đuôi tù tròn, vảy đuôi ít (16–19 hàng).</span>
+              <span><strong>Đuôi:</strong> Ngắn hơn thân nhiều (25–38 cm), bản to, đầu đuôi hơi tròn tù, chỉ có khoảng 16–19 hàng vảy.</span>
             </li>
             <li>
               <span class="bullet-tag">03</span>
-              <span><strong>Tập tính:</strong> Chuyên đào hang đất ngầm sâu 2–4 mét, móng vuốt trước to khỏe bản rộng; ít khi leo cây.</span>
+              <span><strong>Thói quen:</strong> Ít leo cây, chủ yếu đi dưới đất và dùng móng chân trước bản lớn để đào hang sâu trong rừng núi đá vôi Cúc Phương.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Civet Rule -->
+        <div class="rule-box civet">
+          <div class="rule-box-header">
+            <span class="rule-box-name">Cầy vòi mốc (Paguma larvata)</span>
+            <span class="rule-tag">Rừng Cúc Phương &amp; Tái thả</span>
+          </div>
+          <ul class="rule-checklist">
+            <li>
+              <span class="bullet-tag">01</span>
+              <span><strong>Mặt:</strong> Có một sọc trắng chạy dọc từ trán xuống mũi, hai bên mắt và má có mảng lông sáng trông như đeo mặt nạ.</span>
+            </li>
+            <li>
+              <span class="bullet-tag">02</span>
+              <span><strong>Lông &amp; Đuôi:</strong> Lông xám mốc đến nâu xám (không có đốm trên thân như cầy hương), đuôi dài trơn và đầu đuôi thường sẫm đen.</span>
+            </li>
+            <li>
+              <span class="bullet-tag">03</span>
+              <span><strong>Thói quen:</strong> Hay đi kiếm ăn ban đêm cả trên cây lẫn dưới đất để tìm quả chín, chuột và côn trùng; gặp nhiều trong rừng Cúc Phương.</span>
             </li>
           </ul>
         </div>
@@ -1016,13 +1114,14 @@
     <!-- Toolbar: Search & Species Toggle -->
     <div class="filter-bar">
       <div class="search-box">
-        <input type="text" id="speciesSearch" placeholder="Tìm kiếm nhanh: tai, đuôi, móng, Cúc Phương, Cát Tiên..." />
+        <input type="text" id="speciesSearch" placeholder="Tìm nhanh theo từ khóa: tai, đuôi, mặt nạ, Cúc Phương, voọc, cầy vằn..." />
       </div>
 
       <div class="filter-pills">
-        <button class="filter-btn active" data-view="all">Tất Cả 02 Loài</button>
-        <button class="filter-btn" data-view="sunda">Tê Tê Java</button>
-        <button class="filter-btn" data-view="chinese">Tê Tê Vàng</button>
+        <button class="filter-btn active" data-view="all">Tất cả 3 loài</button>
+        <button class="filter-btn" data-view="sunda">Tê tê Java</button>
+        <button class="filter-btn" data-view="chinese">Tê tê Vàng</button>
+        <button class="filter-btn" data-view="civet">Cầy vòi mốc</button>
       </div>
     </div>
 
@@ -1032,66 +1131,67 @@
       <article class="species-card sunda" id="dossierSunda">
         <div class="card-head">
           <div class="card-titles">
-            <span class="badge badge-cr">CR • Cực kỳ nguy cấp</span>
-            <h2>Tê Tê Java</h2>
+            <span class="badge badge-cr">CR • Cực kỳ nguy cấp (Nhóm IB)</span>
+            <h2>Tê tê Java</h2>
             <div class="sci-name">Manis javanica (Desmarest, 1822)</div>
-            <div class="vernacular-names">Tên gọi khác: Tê tê Mã Lai, Tê tê đuôi dài • Tên tiếng Anh: Sunda Pangolin</div>
+            <div class="vernacular-names">Tên khác: Tê tê Mã Lai, Tê tê đuôi dài • Sunda Pangolin</div>
           </div>
         </div>
 
-        <!-- Metric Table -->
+        <figure class="species-figure">
+          <img src="{{ url_for('static', filename='images/species/te_te_java.jpg') }}" alt="Tê tê Java bám cành cây trong rừng" loading="lazy" />
+          <figcaption>Ảnh minh họa: Tê tê Java</figcaption>
+        </figure>
+
         <div class="spec-matrix">
           <div class="spec-cell">
-            <div class="spec-lbl">Vùng Phân Bố</div>
-            <div class="spec-val">Miền Trung &amp; Miền Nam<br /><small style="color:var(--text-muted);font-weight:normal">(Thừa Thiên Huế trở vào đến Cà Mau)</small></div>
+            <div class="spec-lbl">Tại Cúc Phương &amp; VN</div>
+            <div class="spec-val">Phân bố Trung - Nam<br /><small style="color:var(--text-muted);font-weight:normal">(Ở Cúc Phương chủ yếu gặp tại khu cứu hộ SVW)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Kích Thước Thân &amp; Đuôi</div>
-            <div class="spec-val">Thân: 40–65 cm<br />Đuôi: 35–55 cm <small style="color:var(--green-300)">(Đuôi dài thon)</small></div>
+            <div class="spec-lbl">Kích thước</div>
+            <div class="spec-val">Thân: 40–65 cm<br />Đuôi: 35–55 cm <small style="color:var(--green-300)">(đuôi dài, thon)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Hàng Vảy Đuôi</div>
-            <div class="spec-val">28 – 30 hàng vảy<br /><small style="color:var(--text-muted);font-weight:normal">(Vảy nhọn dần về chóp đuôi)</small></div>
+            <div class="spec-lbl">Vảy đuôi</div>
+            <div class="spec-val">28 – 30 hàng vảy<br /><small style="color:var(--text-muted);font-weight:normal">(nhỏ và nhọn dần về chóp)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Vành Tai Ngoài</div>
-            <div class="spec-val">Không có vành tai<br /><small style="color:var(--text-muted);font-weight:normal">(Gờ da chìm dưới đầu)</small></div>
+            <div class="spec-lbl">Vành tai</div>
+            <div class="spec-val">Không có vành tai ngoài<br /><small style="color:var(--text-muted);font-weight:normal">(chỉ là gờ da sát đầu)</small></div>
           </div>
         </div>
 
-        <!-- Tail Ratio Visual Bar -->
         <div class="tail-scale-box">
           <div class="scale-label-row">
-            <span>Tỷ lệ chiều dài đuôi so với thân:</span>
-            <span style="color:var(--green-300); font-weight:700;">~ 90% – 105% (Đuôi Rất Dài)</span>
+            <span>Độ dài đuôi so với thân:</span>
+            <span style="color:var(--green-300); font-weight:700;">Khoảng 90% – 105% (rất dài)</span>
           </div>
           <div class="scale-bar-track">
             <div class="scale-bar-fill"></div>
           </div>
         </div>
 
-        <!-- Morphological Details -->
         <div class="anatomy-list">
           <div class="anatomy-item">
-            <strong>Màu sắc vảy sừng &amp; Cấu trúc:</strong>
-            Màu nâu tối, nâu đen hoặc xám xỉn pha vàng nhạt; mép sau vảy có gờ khía nhẹ. Thân hình thon thả, thích nghi hoàn hảo với việc di chuyển mềm mại luồn lách qua cành lá rậm rạp.
+            <strong>Vảy và dáng người:</strong>
+            Vảy thường màu nâu sẫm, xám đen hoặc hơi ngả vàng đục ở mép. Thân gọn và thuôn hơn Tê tê Vàng nên luồn lách trên cành cây khá nhanh.
           </div>
           <div class="anatomy-item">
-            <strong>Khả năng leo trèo &amp; Thích nghi tán cây:</strong>
-            Chóp đuôi có phần đệm thịt chịu lực, có thể cuộn chặt quanh cành cây và treo ngược toàn bộ cơ thể để dùng móng phá tổ kiến, tổ mối trên cao.
+            <strong>Chóp đuôi và leo trèo:</strong>
+            Mặt dưới chóp đuôi có miếng đệm thịt trần không phủ vảy, bám cành rất chắc. Nó có thể dùng đuôi treo mình trên cây trong lúc chân trước cào tổ kiến, tổ mối trên thân gỗ.
           </div>
           <div class="anatomy-item">
-            <strong>Các Vườn Quốc gia &amp; Khu bảo tồn trọng điểm:</strong>
-            VQG Cát Tiên, VQG Bù Gia Mập, VQG Phong Nha - Kẻ Bàng, Khu BTTN Kon Chư Răng, VQG Lò Gò - Xa Mát, VQG Yok Đôn.
+            <strong>Ghi nhận thực tế:</strong>
+            Ngoài tự nhiên gặp nhiều ở Cát Tiên, Bù Gia Mập, Yok Đôn, Phong Nha - Kẻ Bàng; rất nhiều cá thể bị thu giữ từ buôn bán trái phép được đưa về Trung tâm cứu hộ tại VQG Cúc Phương chăm sóc.
           </div>
         </div>
 
         <div class="card-tags">
-          <span class="tag-pill">Leo trèo cây</span>
+          <span class="tag-pill">Leo cây giỏi</span>
           <span class="tag-pill">Đuôi dài nhọn</span>
           <span class="tag-pill">Không vành tai</span>
-          <span class="tag-pill">Vảy nâu sẫm</span>
-          <span class="tag-pill">Rừng nhiệt đới miền Nam</span>
+          <span class="tag-pill">Cứu hộ tại Cúc Phương</span>
         </div>
       </article>
 
@@ -1099,66 +1199,135 @@
       <article class="species-card chinese" id="dossierChinese">
         <div class="card-head">
           <div class="card-titles">
-            <span class="badge badge-cr">CR • Cực kỳ nguy cấp</span>
-            <h2>Tê Tê Vàng</h2>
+            <span class="badge badge-cr">CR • Cực kỳ nguy cấp (Nhóm IB)</span>
+            <h2>Tê tê Vàng</h2>
             <div class="sci-name">Manis pentadactyla (Linnaeus, 1758)</div>
-            <div class="vernacular-names">Tên gọi khác: Tê tê Trung Hoa, Tê tê tai • Tên tiếng Anh: Chinese Pangolin</div>
+            <div class="vernacular-names">Tên khác: Tê tê Trung Hoa, Tê tê tai • Chinese Pangolin</div>
           </div>
         </div>
 
-        <!-- Metric Table -->
+        <figure class="species-figure">
+          <img src="{{ url_for('static', filename='images/species/te_te_vang.jpg') }}" alt="Tê tê Vàng trên nền đá vôi rừng Cúc Phương" loading="lazy" />
+          <figcaption>Ảnh minh họa: Tê tê Vàng</figcaption>
+        </figure>
+
         <div class="spec-matrix">
           <div class="spec-cell">
-            <div class="spec-lbl">Vùng Phân Bố</div>
-            <div class="spec-val">Miền Bắc &amp; Bắc Trung Bộ<br /><small style="color:var(--text-muted);font-weight:normal">(Quảng Bình trở ra đến vùng núi phía Bắc)</small></div>
+            <div class="spec-lbl">Tại Cúc Phương &amp; VN</div>
+            <div class="spec-val">Miền Bắc &amp; Bắc Trung Bộ<br /><small style="color:var(--text-muted);font-weight:normal">(Loài bản địa sống trong rừng Cúc Phương)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Kích Thước Thân &amp; Đuôi</div>
-            <div class="spec-val">Thân: 40–60 cm<br />Đuôi: 25–38 cm <small style="color:var(--gold)">(Đuôi ngắn tù)</small></div>
+            <div class="spec-lbl">Kích thước</div>
+            <div class="spec-val">Thân: 40–60 cm<br />Đuôi: 25–38 cm <small style="color:var(--gold)">(đuôi ngắn, tù)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Hàng Vảy Đuôi</div>
-            <div class="spec-val">16 – 19 hàng vảy<br /><small style="color:var(--text-muted);font-weight:normal">(Chóp đuôi tù tròn có vảy phủ)</small></div>
+            <div class="spec-lbl">Vảy đuôi</div>
+            <div class="spec-val">16 – 19 hàng vảy<br /><small style="color:var(--text-muted);font-weight:normal">(vảy bản to, đầu đuôi tròn)</small></div>
           </div>
           <div class="spec-cell">
-            <div class="spec-lbl">Vành Tai Ngoài</div>
-            <div class="spec-val">Có vành tai nhô rõ<br /><small style="color:var(--gold)">(Dễ nhìn thấy từ xa)</small></div>
+            <div class="spec-lbl">Vành tai</div>
+            <div class="spec-val">Có vành tai nhô rõ<br /><small style="color:var(--gold)">(nhìn khá dễ thấy)</small></div>
           </div>
         </div>
 
-        <!-- Tail Ratio Visual Bar -->
         <div class="tail-scale-box">
           <div class="scale-label-row">
-            <span>Tỷ lệ chiều dài đuôi so với thân:</span>
-            <span style="color:var(--gold); font-weight:700;">~ 55% – 65% (Ngắn Rõ Rệt)</span>
+            <span>Độ dài đuôi so với thân:</span>
+            <span style="color:var(--gold); font-weight:700;">Khoảng 55% – 65% (ngắn hơn hẳn)</span>
           </div>
           <div class="scale-bar-track">
             <div class="scale-bar-fill"></div>
           </div>
         </div>
 
-        <!-- Morphological Details -->
         <div class="anatomy-list">
           <div class="anatomy-item">
-            <strong>Màu sắc vảy sừng &amp; Cấu trúc:</strong>
-            Màu vàng nhạt, vàng rơm, nâu đất pha vàng hoặc màu sừng trong mờ; vảy rất dày, cứng, bề mặt nhẵn bóng. Cơ thể đậm chắc, tròn bè hơn so với Tê tê Java.
+            <strong>Vảy và dáng người:</strong>
+            Vảy có màu vàng rơm, vàng nâu hoặc hơi sậm đất, bản vảy dày và trơn. Thân hình tròn và chắc nịch hơn Tê tê Java.
           </div>
           <div class="anatomy-item">
-            <strong>Khả năng đào bới &amp; Hang ngầm:</strong>
-            Vuốt ngón giữa chi trước to bản và khỏe khoắn vượt trội, chuyên phá đất nén cứng và đào hang sâu từ 2 đến 4 mét dưới lòng đất hoặc khe đá núi vôi để trú ẩn qua mùa đông giá lạnh.
+            <strong>Móng đào hang:</strong>
+            Móng ngón giữa ở chân trước dài và to bản, chuyên dùng phá đất cứng để đào hang ngầm sâu chừng 2–4 m hoặc trú trong các khe đá vôi ở Cúc Phương vào mùa lạnh.
           </div>
           <div class="anatomy-item">
-            <strong>Các Vườn Quốc gia &amp; Khu bảo tồn trọng điểm:</strong>
-            VQG Cúc Phương, VQG Hoàng Liên, VQG Ba Bể, VQG Tam Đảo, VQG Pù Mát, Khu BTTN Na Hang.
+            <strong>Ghi nhận thực tế:</strong>
+            Sống tự nhiên tại VQG Cúc Phương, Hoàng Liên, Ba Bể, Tam Đảo, Pù Mát và Na Hang. Vừa là loài bản địa vừa được nghiên cứu nhân giống bảo tồn tại Cúc Phương.
           </div>
         </div>
 
         <div class="card-tags">
-          <span class="tag-pill">Chuyên đào hang</span>
-          <span class="tag-pill">Đuôi ngắn tròn tù</span>
-          <span class="tag-pill">Có vành tai ngoài</span>
-          <span class="tag-pill">Vảy vàng rơm</span>
-          <span class="tag-pill">Rừng núi đá vôi phía Bắc</span>
+          <span class="tag-pill">Bản địa Cúc Phương</span>
+          <span class="tag-pill">Đào hang sâu</span>
+          <span class="tag-pill">Đuôi ngắn tù</span>
+          <span class="tag-pill">Có vành tai</span>
+        </div>
+      </article>
+
+      <!-- Species Card 3: Masked Palm Civet -->
+      <article class="species-card civet" id="dossierCivet">
+        <div class="card-head">
+          <div class="card-titles">
+            <span class="badge badge-lc">LC • Nhóm IIB (Nghị định 84/2021)</span>
+            <h2>Cầy vòi mốc</h2>
+            <div class="sci-name">Paguma larvata (Smith, 1827)</div>
+            <div class="vernacular-names">Tên khác: Cầy mặt nạ • Masked Palm Civet</div>
+          </div>
+        </div>
+
+        <figure class="species-figure">
+          <img src="{{ url_for('static', filename='images/species/cay_voi_moc.jpg') }}" alt="Cầy vòi mốc trên cành cây rừng" loading="lazy" />
+          <figcaption>Ảnh minh họa: Cầy vòi mốc</figcaption>
+        </figure>
+
+        <div class="spec-matrix">
+          <div class="spec-cell">
+            <div class="spec-lbl">Tại Cúc Phương &amp; VN</div>
+            <div class="spec-val">Phân bố rộng cả nước<br /><small style="color:var(--text-muted);font-weight:normal">(Rừng Cúc Phương có cả quần thể hoang dã &amp; tái thả)</small></div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-lbl">Kích thước</div>
+            <div class="spec-val">Thân: 50–76 cm<br />Đuôi: 50–64 cm <small style="color:#80deea">(đuôi dài phủ lông)</small></div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-lbl">Lông &amp; Bề mặt</div>
+            <div class="spec-val">Lông mịn xám mốc<br /><small style="color:var(--text-muted);font-weight:normal">(không có vảy, không đốm)</small></div>
+          </div>
+          <div class="spec-cell">
+            <div class="spec-lbl">Dấu ở mặt</div>
+            <div class="spec-val">Sọc trắng giữa trán<br /><small style="color:#80deea">(vệt trắng quanh mắt &amp; má)</small></div>
+          </div>
+        </div>
+
+        <div class="tail-scale-box">
+          <div class="scale-label-row">
+            <span>Độ dài đuôi so với thân:</span>
+            <span style="color:#80deea; font-weight:700;">Khoảng 80% – 95% (đuôi dài giữ thăng bằng)</span>
+          </div>
+          <div class="scale-bar-track">
+            <div class="scale-bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="anatomy-list">
+          <div class="anatomy-item">
+            <strong>Bộ lông và mặt nạ:</strong>
+            Khác hoàn toàn với tê tê phủ vảy, cầy vòi mốc có bộ lông xám tro hoặc nâu xám mượt, lưng không có sọc hay đốm đen. Trên mặt có vệt trắng rõ từ trán xuống chóp mũi cùng hai mảng trắng dưới mắt.
+          </div>
+          <div class="anatomy-item">
+            <strong>Ăn uống và kiếm ăn ban đêm:</strong>
+            Leo cành rất nhanh, kiếm ăn về đêm. Thức ăn chủ yếu là quả rừng chín (sung, vả, quả mọng), đôi khi bắt thêm chuột, chim nhỏ hoặc côn trùng.
+          </div>
+          <div class="anatomy-item">
+            <strong>Vai trò ở rừng Cúc Phương:</strong>
+            Thường lọt vào bẫy ảnh ban đêm dọc lối mòn trong rừng già. Nhiều cá thể cầy vòi mốc bị tịch thu từ nạn buôn bán thú rừng cũng được trung tâm tại Cúc Phương cứu hộ rồi thả lại về rừng.
+          </div>
+        </div>
+
+        <div class="card-tags">
+          <span class="tag-pill">Sọc trắng giữa mũi</span>
+          <span class="tag-pill">Lông xám không đốm</span>
+          <span class="tag-pill">Ăn quả &amp; côn trùng</span>
+          <span class="tag-pill">Hay gặp trên bẫy ảnh</span>
         </div>
       </article>
     </div>
@@ -1167,106 +1336,159 @@
     <section class="table-section" id="tableSection">
       <div class="table-header-group">
         <div class="table-titles">
-          <span class="badge badge-gold">Bảng Đối Chiếu Hình Thái Học</span>
-          <h3>So Sánh Chi Tiết Tiêu Chí Nhận Diện Thực Địa</h3>
-          <p>Đối chiếu song song các chỉ số giải phẫu và sinh thái học phục vụ biên bản giám định hiện trường</p>
+          <span class="badge badge-gold">Bảng so sánh 3 loài</span>
+          <h3>Đối chiếu nhanh Tê tê Java, Tê tê Vàng và Cầy vòi mốc</h3>
+          <p>Gom gọn các điểm dễ phân biệt nhất khi xem ảnh camera bẫy hoặc gặp ngoài đường mòn</p>
         </div>
 
-        <button class="btn" id="copySummaryBtn" title="Sao chép tóm tắt nghiệp vụ">Sao Chép Tóm Tắt</button>
+        <button class="btn" id="copySummaryBtn" title="Sao chép nhanh tóm tắt">Sao chép tóm tắt</button>
       </div>
 
       <table class="comp-table" id="matrixTable">
         <thead>
           <tr>
-            <th>Tiêu chí nhận dạng</th>
-            <th>Tê Tê Java (Manis javanica)</th>
-            <th>Tê Tê Vàng (Manis pentadactyla)</th>
+            <th>Đặc điểm</th>
+            <th>Tê tê Java (Manis javanica)</th>
+            <th>Tê tê Vàng (Manis pentadactyla)</th>
+            <th>Cầy vòi mốc (Paguma larvata)</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="td-criterion">Vành tai ngoài</td>
-            <td class="td-sunda"><span class="val-highlight">Không có vành tai ngoài</span> (vành tai thoái hóa, chỉ là gờ da phẳng sát sọ)</td>
-            <td class="td-chinese"><span class="val-highlight" style="color:var(--gold)">Có vành tai ngoài nhô ra rõ rệt</span> (khoảng 1.5 – 2 cm, dễ quan sát)</td>
+            <td class="td-criterion">Lớp phủ cơ thể</td>
+            <td class="td-sunda">Phủ vảy sừng nâu sẫm, xám đen xếp chồng</td>
+            <td class="td-chinese">Phủ vảy sừng vàng rơm hoặc nâu đất nhạt</td>
+            <td class="td-civet">Lông mao mịn màu xám mốc, không có vảy và không đốm</td>
           </tr>
           <tr>
-            <td class="td-criterion">Chiều dài đuôi vs. Thân</td>
-            <td class="td-sunda"><span class="val-highlight">Đuôi dài hơn hoặc bằng thân</span> (35–55 cm, đầu đuôi thon nhọn)</td>
-            <td class="td-chinese"><span class="val-highlight" style="color:var(--gold)">Đuôi ngắn hơn thân rõ rệt</span> (25–38 cm, chóp đuôi tù tròn)</td>
+            <td class="td-criterion">Vành tai &amp; Khuôn mặt</td>
+            <td class="td-sunda"><span class="val-highlight">Không có vành tai ngoài</span> (chỉ còn nếp da phẳng sát đầu)</td>
+            <td class="td-chinese"><span class="val-highlight" style="color:var(--gold)">Có vành tai nhô rõ</span> (dài tầm 1,5 – 2 cm)</td>
+            <td class="td-civet"><span class="val-highlight" style="color:#80deea">Tai tròn vừa, mặt có sọc trắng giữa mũi</span> và vệt trắng dưới mắt</td>
           </tr>
           <tr>
-            <td class="td-criterion">Số hàng vảy đuôi</td>
-            <td class="td-sunda">Nhiều hơn: <strong>28 – 30 hàng vảy</strong> dọc sống đuôi</td>
-            <td class="td-chinese">Ít hơn: <strong>16 – 19 hàng vảy</strong> dọc sống đuôi</td>
+            <td class="td-criterion">Đuôi so với thân</td>
+            <td class="td-sunda"><span class="val-highlight">Dài bằng hoặc hơn thân</span> (35–55 cm, thuôn nhọn, 28–30 hàng vảy)</td>
+            <td class="td-chinese"><span class="val-highlight" style="color:var(--gold)">Ngắn hơn thân nhiều</span> (25–38 cm, chóp tù tròn, 16–19 hàng vảy)</td>
+            <td class="td-civet"><span class="val-highlight" style="color:#80deea">Dài gần bằng thân</span> (50–64 cm), lông xù, nửa cuối đuôi sẫm đen</td>
           </tr>
           <tr>
-            <td class="td-criterion">Màu sắc vảy sừng</td>
-            <td class="td-sunda">Nâu sẫm, nâu xám đến đen xám hoặc lục tối</td>
-            <td class="td-chinese">Vàng rơm, nâu đất pha vàng hoặc màu sừng trong mờ</td>
+            <td class="td-criterion">Cách di chuyển</td>
+            <td class="td-sunda">Leo cây rất khéo, hay bám trên tán cây bằng chóp đuôi</td>
+            <td class="td-chinese">Chủ yếu đi dưới đất và đào hang, ít leo cao</td>
+            <td class="td-civet">Chạy nhảy nhanh nhẹn cả trên cây lẫn dưới mặt đất</td>
           </tr>
           <tr>
-            <td class="td-criterion">Cấu trúc móng vuốt</td>
-            <td class="td-sunda">Móng vuốt cong vừa phải, có đệm thịt chóp đuôi hỗ trợ quấn cành</td>
-            <td class="td-chinese">Móng ngón giữa chân trước rất to bản, khoẻ khoắn chuyên đào đất cứng</td>
+            <td class="td-criterion">Thức ăn chính</td>
+            <td class="td-sunda">Kiến, mối (dùng lưỡi dài liếm trong tổ)</td>
+            <td class="td-chinese">Kiến, mối đất (đào phá ụ mối bằng móng to)</td>
+            <td class="td-civet">Quả chín trong rừng, chuột nhỏ, côn trùng</td>
           </tr>
           <tr>
-            <td class="td-criterion">Khả năng vận động</td>
-            <td class="td-sunda"><span class="val-highlight">Leo trèo cây xuất sắc</span>, di chuyển nhanh nhẹn trên chạc cành</td>
-            <td class="td-chinese"><span class="val-highlight" style="color:var(--gold)">Chuyên đào hang đất ngầm</span>, đi lại tương đối chậm trên mặt đất</td>
+            <td class="td-criterion">Ở VQG Cúc Phương</td>
+            <td class="td-sunda">Chủ yếu ở khu cứu hộ SVW (loài tự nhiên sống từ Huế vào Nam)</td>
+            <td class="td-chinese">Loài bản địa sống ngoài rừng đá vôi &amp; được cứu hộ tại vườn</td>
+            <td class="td-civet">Phân bố tự nhiên trong rừng và hay được tái thả về vườn</td>
           </tr>
           <tr>
-            <td class="td-criterion">Nơi trú ẩn ban ngày</td>
-            <td class="td-sunda">Hốc cây mục trên cao, chạc cây um tùm hoặc bọng cây gỗ lớn</td>
-            <td class="td-chinese">Hang đất tự đào sâu 2 – 4 mét, hốc đá vôi kín gió</td>
-          </tr>
-          <tr>
-            <td class="td-criterion">Vùng sinh cảnh tại VN</td>
-            <td class="td-sunda">Từ Thừa Thiên Huế trở vào Nam (Cát Tiên, Bù Gia Mập, Kon Tum, Lâm Đồng)</td>
-            <td class="td-chinese">Từ Quảng Bình trở ra Bắc (Cúc Phương, Pù Mát, Hoàng Liên, Tam Đảo)</td>
-          </tr>
-          <tr>
-            <td class="td-criterion">Cấp độ bảo vệ pháp luật</td>
-            <td class="td-sunda"><span class="badge badge-cr">IUCN: CR</span> • Nhóm IB Nghị định 84/2021/NĐ-CP</td>
-            <td class="td-chinese"><span class="badge badge-cr">IUCN: CR</span> • Nhóm IB Nghị định 84/2021/NĐ-CP</td>
+            <td class="td-criterion">Mức độ bảo vệ</td>
+            <td class="td-sunda"><span class="badge badge-cr">IUCN: CR</span> • Nhóm IB</td>
+            <td class="td-chinese"><span class="badge badge-cr">IUCN: CR</span> • Nhóm IB</td>
+            <td class="td-civet"><span class="badge badge-lc">IUCN: LC</span> • Nhóm IIB</td>
           </tr>
         </tbody>
       </table>
     </section>
 
-    <!-- Field Signs Section -->
-    <section class="signs-section">
+    <!-- Other Cuc Phuong Wildlife Section -->
+    <section class="signs-section" id="otherCucPhuong">
       <div class="table-titles">
-        <span class="badge badge-gold">Dấu Vết Ngoài Thực Địa</span>
-        <h3>Nhận Diện Dấu Vết Sinh Cảnh Của Tê Tê</h3>
-        <p>Các dấu hiệu trực quan giúp lực lượng kiểm lâm và nghiên cứu đặt camera bẫy ảnh chính xác</p>
+        <span class="badge badge-gold">Hệ sinh thái Cúc Phương</span>
+        <h3>Một số loài vật khác hay nhắc tới ở rừng Cúc Phương</h3>
+        <p>Ngoài tê tê và cầy vòi mốc, rừng già Cúc Phương còn là nhà của vài loài đặc hữu và thú nhỏ rất dễ bắt gặp qua tài liệu vườn</p>
       </div>
 
       <div class="signs-grid">
         <div class="sign-card">
-          <div class="sign-title">Cửa Hang Trú Ẩn</div>
+          <div class="sign-title">Voọc mông trắng (Trachypithecus delacouri)</div>
+          <figure class="sign-figure">
+            <img src="{{ url_for('static', filename='images/species/vooc_mong_trang.jpg') }}" alt="Voọc mông trắng trên núi đá vôi Cúc Phương" loading="lazy" />
+            <figcaption>Ảnh minh họa: Lông đen tuyền nổi bật với mảng trắng lớn từ mông xuống đùi trên vách đá vôi Cúc Phương.</figcaption>
+          </figure>
           <div class="sign-desc">
-            Miệng hang hình tròn hoặc bán nguyệt, đường kính <strong>15–20 cm</strong>. Thường có đụn đất mới đùn ra cửa hang và vết móng cào song song rõ ở vách đất.
+            Là <strong>biểu tượng của VQG Cúc Phương</strong> và là loài đặc hữu chỉ có ở Việt Nam. Bộ lông đen tuyền với mảng lông trắng lớn phủ từ mông xuống đùi, thường sống theo đàn trên các vách núi đá vôi.
           </div>
         </div>
 
         <div class="sign-card">
-          <div class="sign-title">Vết Cào Tổ Mối / Kiến</div>
+          <div class="sign-title">Cầy vằn Bắc (Chrotogale owstoni)</div>
+          <figure class="sign-figure">
+            <img src="{{ url_for('static', filename='images/species/cay_van_bac.jpg') }}" alt="Cầy vằn Bắc kiếm ăn dưới tán rừng" loading="lazy" />
+            <figcaption>Ảnh minh họa: Dải vằn đen ngang lưng và khoang đuôi sẫm màu giúp phân biệt ngay với cầy vòi mốc.</figcaption>
+          </figure>
           <div class="sign-desc">
-            Ụ mối đất hoặc gốc cây mục bị cào thủng một bên lộ lõi tổ. Vết cào sâu 5–15 cm có dấu vết móng vuốt nhọn, khác với vết húc rộng của lợn rừng.
+            Họ hàng gần với cầy vòi mốc nhưng dễ nhận ra nhờ các <strong>vằn đen ngang lưng</strong> nổi bật trên nền lông vàng xám. Loài này chuyên ăn giun đất về đêm và cũng được bảo tồn nhiều tại Cúc Phương.
           </div>
         </div>
 
         <div class="sign-card">
-          <div class="sign-title">Đặc Điểm Phân (Scat)</div>
+          <div class="sign-title">Mèo rừng (Prionailurus bengalensis)</div>
+          <figure class="sign-figure">
+            <img src="{{ url_for('static', filename='images/species/meo_rung.jpg') }}" alt="Mèo rừng bên suối đá miền Bắc" loading="lazy" />
+            <figcaption>Ảnh minh họa: Bộ lông vàng điểm đốm nâu đen cùng hai vệt trắng dọc giữa trán của mèo rừng.</figcaption>
+          </figure>
           <div class="sign-desc">
-            Dạng viên thỏi nhỏ thuôn dài 2–4 cm, màu đen sẫm hoặc xám đất. Khi bóp nhẹ thấy chứa toàn bộ <strong>mảnh vụn vỏ kitin</strong> lấp lánh của kiến và mối.
+            Kích thước chỉ nhỉnh hơn mèo nhà một chút, thân có nhiều đốm tròn sẫm màu như báo nhỏ. Hay đi dọc khe suối hoặc bờ bụi rậm lúc sẩm tối để săn chuột, chim và ếch nhái.
           </div>
         </div>
 
         <div class="sign-card">
-          <div class="sign-title">Dấu Vết Chân &amp; Đuôi</div>
+          <div class="sign-title">Các loài rùa Cúc Phương</div>
+          <figure class="sign-figure">
+            <img src="{{ url_for('static', filename='images/species/rua_cuc_phuong.jpg') }}" alt="Rùa hộp trán vàng miền Bắc" loading="lazy" />
+            <figcaption>Rùa hộp trán vàng miền Bắc (Cuora galbinifrons) — mai vòm cao màu vàng nâu đặc trưng (ảnh: Wikimedia Commons).</figcaption>
+          </figure>
           <div class="sign-desc">
-            Chân sau in 5 ngón ngắn; chân trước đi gập mu bàn chân để bảo vệ vuốt. Trên đất bùn ẩm thường thấy <strong>vệt kéo dài của đuôi</strong> song hành cùng dấu chân.
+            Nổi tiếng nhất có <strong>rùa hộp trán vàng miền Bắc</strong>, rùa trung bộ và rùa đầu to. Khu vực VQG có Trung tâm Bảo tồn Rùa chuyên chăm sóc hàng trăm cá thể rùa quý bị giải cứu.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Field Signs Section -->
+    <section class="signs-section">
+      <div class="table-titles">
+        <span class="badge badge-gold">Dấu vết ngoài rừng</span>
+        <h3>Cách nhận biết dấu vết của Tê tê</h3>
+        <p>Những dấu hiệu hay gặp ở bìa rừng, khe suối hoặc quanh các ụ mối giúp chọn đúng vị trí đặt bẫy ảnh</p>
+      </div>
+
+      <div class="signs-grid">
+        <div class="sign-card">
+          <div class="sign-title">Miệng hang</div>
+          <div class="sign-desc">
+            Hình tròn hoặc hơi dẹt, rộng khoảng <strong>15–20 cm</strong>. Hang mới thường có đống đất tươi đùn ra trước cửa và vết cào song song ở vách đất.
+          </div>
+        </div>
+
+        <div class="sign-card">
+          <div class="sign-title">Tổ mối, tổ kiến bị phá</div>
+          <div class="sign-desc">
+            Ụ mối đất hoặc gốc cây mục bị khoét thủng một hốc sâu 5–15 cm, vẫn còn vết móng cào gọn chứ không tơi bời như vết ủi của heo rừng.
+          </div>
+        </div>
+
+        <div class="sign-card">
+          <div class="sign-title">Phân tê tê</div>
+          <div class="sign-desc">
+            Dạng thỏi ngắn chừng 2–4 cm, màu đen sẫm hoặc xám đất. Nhìn kỹ sẽ thấy lấm tấm <strong>vỏ kiến, vỏ mối</strong> chưa tiêu hết.
+          </div>
+        </div>
+
+        <div class="sign-card">
+          <div class="sign-title">Dấu chân và vệt đuôi</div>
+          <div class="sign-desc">
+            Chân sau in 5 ngón ngắn; chân trước thường gập móng khi đi để đỡ cùn. Ở chỗ đất ẩm rất dễ thấy <strong>một vệt kéo dài ở giữa</strong> do đuôi quệt theo.
           </div>
         </div>
       </div>
@@ -1275,59 +1497,59 @@
     <!-- Rescue & Handling Guidelines -->
     <section class="protocol-section">
       <div class="table-titles">
-        <span class="badge badge-cr">Quy Trình Xử Lý Thực Địa</span>
-        <h3>Hướng Dẫn Tiếp Nhận &amp; Cứu Hộ Ban Đầu Khi Bắt Gặp</h3>
-        <p>Quy trình chuẩn nhằm bảo toàn tính mạng cho cá thể tê tê trước khi bàn giao trung tâm cứu hộ</p>
+        <span class="badge badge-cr">Xử lý khi bắt gặp</span>
+        <h3>Làm gì nếu gặp Tê tê bị thương hoặc đi lạc?</h3>
+        <p>Vài lưu ý đơn giản giúp giữ an toàn cho tê tê trước khi bàn giao lại cho kiểm lâm hoặc trung tâm cứu hộ</p>
       </div>
 
       <div class="protocol-steps">
         <div class="step-box">
           <span class="step-num">BƯỚC 1</span>
-          <div class="step-title">Tiếp Cận Nhẹ Nhàng</div>
+          <div class="step-title">Bắt nhẹ tay</div>
           <div class="step-desc">
-            Tê tê không cắn (không có răng) nhưng cuộn tròn phòng vệ và dùng mép vảy quất mạnh. Dùng khăn vải mềm hoặc bao tải vải thoáng khí bọc nhẹ toàn thân.
+            Tê tê không có răng nên không cắn, nhưng khi sợ nó sẽ cuộn tròn và quất đuôi rất mạnh — dễ kẹp tay vào mép vảy. Hãy dùng khăn dày hoặc bao vải thoáng bọc nhẹ lấy nó.
           </div>
         </div>
 
         <div class="step-box">
           <span class="step-num">BƯỚC 2</span>
-          <div class="step-title">Dụng Cụ Chứa Đựng</div>
+          <div class="step-title">Đựng bằng thùng kín</div>
           <div class="step-desc">
-            Đặt cá thể vào thùng carton hoặc thùng gỗ có đục lỗ thông khí nhỏ. <b>Tuyệt đối không dùng lồng sắt có nan thưa</b> vì tê tê sẽ húc rách mũi và gãy móng.
+            Cho vào thùng carton hoặc thùng gỗ có đục vài lỗ thở. <b>Đừng nhốt vào lồng sắt nan thưa</b> vì tê tê hay húc đầu tìm đường ra, rất dễ toét mũi và gãy móng.
           </div>
         </div>
 
         <div class="step-box">
           <span class="step-num">BƯỚC 3</span>
-          <div class="step-title">Nơi Đặt Cá Thể</div>
+          <div class="step-title">Giữ nơi tối và yên</div>
           <div class="step-desc">
-            Đặt thùng ở nơi tối, yên tĩnh, nhiệt độ thoáng mát 24–28°C. Tránh ánh nắng trực tiếp, gió lùa, khói thuốc và tiếng ồn lớn gây sốc tâm lý.
+            Để thùng chỗ mát, yên tĩnh (tầm 24–28°C), tránh nắng gắt, gió lùa và không mở ra xem liên tục kẻo nó hoảng.
           </div>
         </div>
 
         <div class="step-box">
           <span class="step-num">BƯỚC 4</span>
-          <div class="step-title">Điều Cấm Tuyệt Đối</div>
+          <div class="step-title">Không tự cho ăn bậy</div>
           <div class="step-desc">
-            <b>Không cho uống sữa có đường, sữa đặc</b> (gây viêm ruột tử vong). <b>Không cho ăn cơm, thịt, trái cây</b>. Chỉ có thể nhỏ vài giọt nước lọc sạch vào mép miệng nếu mất nước.
+            <b>Không cho uống sữa đặc hay sữa có đường</b> vì rất dễ làm hỏng ruột và chết. <b>Không cho ăn cơm, thịt hay trái cây.</b> Nếu thấy mệt chỉ nhỏ vài giọt nước lọc sạch vào mép.
           </div>
         </div>
 
         <div class="step-box">
           <span class="step-num">BƯỚC 5</span>
-          <div class="step-title">Bàn Giao Khẩn Cấp</div>
+          <div class="step-title">Gọi cứu hộ ngay</div>
           <div class="step-desc">
-            Liên hệ ngay với Trung tâm Cứu hộ SVW, Vườn Quốc gia Cúc Phương hoặc Hạt Kiểm lâm địa bàn gần nhất để bác sĩ thú y tiếp nhận chuyên môn.
+            Gọi cho Trung tâm Cứu hộ SVW, VQG Cúc Phương hoặc Hạt Kiểm lâm gần nhất để có người xuống tiếp nhận và chăm sóc đúng cách.
           </div>
         </div>
       </div>
 
       <div class="hotline-box">
         <div class="hotline-info">
-          Đường dây nóng cứu hộ khẩn cấp: <strong>Trung tâm Cứu hộ SVW (Vườn Quốc gia Cúc Phương): 0978 331 441</strong> • <strong>Trung tâm Cứu hộ ĐVHD Hà Nội (Sóc Sơn): 0243 599 0014</strong>
+          Số điện thoại báo cứu hộ: <strong>SVW (Vườn Quốc gia Cúc Phương): 0978 331 441</strong> • <strong>Trung tâm Cứu hộ ĐVHD Hà Nội (Sóc Sơn): 0243 599 0014</strong>
         </div>
         <div style="font-size:12px; color:var(--text-muted);">
-          Hoạt động tiếp nhận 24/7 trên toàn quốc
+          Tiếp nhận tin báo 24/7
         </div>
       </div>
     </section>
@@ -1335,29 +1557,30 @@
     <!-- Bottom Actions Bar -->
     <div class="field-actions-bar">
       <div class="action-note">
-        <b>Chế tài pháp lý:</b> Mọi hành vi săn bắt, tàng trữ, buôn bán cá thể tê tê thuộc Nhóm IB bị truy cứu trách nhiệm hình sự theo <b>Điều 244 Bộ luật Hình sự</b> với mức phạt tù từ 01 đến 15 năm.
+        <b>Lưu ý pháp luật:</b> Tê tê Java và Tê tê Vàng thuộc <b>Nhóm IB</b> (hành vi săn bắt, nuôi nhốt, buôn bán trái phép bị phạt tù từ 1 đến 15 năm theo Điều 244 Bộ luật Hình sự). Cầy vòi mốc thuộc <b>Nhóm IIB</b> — vẫn bị cấm săn bắt và buôn bán trái phép.
       </div>
 
       <div style="display:flex; gap:8px;">
-        <a class="btn primary" href="/map">Xem Bản Đồ Điểm Nóng (Animal Spot)</a>
-        <a class="btn" href="/">Trở Về Dashboard</a>
+        <a class="btn primary" href="/map">Xem bản đồ Điểm Động Vật</a>
+        <a class="btn" href="/">Về Trang chủ</a>
       </div>
     </div>
   </main>
 
   <!-- Copy Toast Notification -->
-  <div class="copy-toast" id="copyToast">Đã sao chép tóm tắt định danh vào bộ nhớ tạm!</div>
+  <div class="copy-toast" id="copyToast">Đã sao chép bản tóm tắt vào bộ nhớ tạm.</div>
 
   <footer>
-    Hệ Thống Quản Lý &amp; Bảo Tồn Động Vật Hoang Dã TeTe<br />
-    Nguồn dữ liệu hình thái học: Viện Sinh thái và Tài nguyên sinh vật (IEBR) • Trung tâm Bảo tồn Động vật Hoang dã tại Việt Nam (SVW) • IUCN Pangolin Specialist Group • Sách Đỏ Việt Nam
+    Hệ thống theo dõi động vật hoang dã TeTe<br />
+    Tổng hợp từ tài liệu của IEBR, Save Vietnam's Wildlife (SVW), IUCN Pangolin Specialist Group và Sách Đỏ Việt Nam.
   </footer>
 
   <script>
-    // Filter buttons (All, Sunda, Chinese)
+    // Filter buttons (All, Sunda, Chinese, Civet)
     const filterBtns = document.querySelectorAll('.filter-btn');
     const dossierSunda = document.getElementById('dossierSunda');
     const dossierChinese = document.getElementById('dossierChinese');
+    const dossierCivet = document.getElementById('dossierCivet');
     const dossierContainer = document.getElementById('dossierContainer');
 
     filterBtns.forEach(btn => {
@@ -1369,14 +1592,12 @@
         if (view === 'all') {
           dossierSunda.style.display = 'flex';
           dossierChinese.style.display = 'flex';
-          dossierContainer.style.gridTemplateColumns = window.innerWidth > 920 ? '1fr 1fr' : '1fr';
-        } else if (view === 'sunda') {
-          dossierSunda.style.display = 'flex';
-          dossierChinese.style.display = 'none';
-          dossierContainer.style.gridTemplateColumns = '1fr';
-        } else if (view === 'chinese') {
-          dossierSunda.style.display = 'none';
-          dossierChinese.style.display = 'flex';
+          dossierCivet.style.display = 'flex';
+          dossierContainer.style.gridTemplateColumns = window.innerWidth > 1060 ? 'repeat(3, 1fr)' : '1fr';
+        } else {
+          dossierSunda.style.display = view === 'sunda' ? 'flex' : 'none';
+          dossierChinese.style.display = view === 'chinese' ? 'flex' : 'none';
+          dossierCivet.style.display = view === 'civet' ? 'flex' : 'none';
           dossierContainer.style.gridTemplateColumns = '1fr';
         }
       });
@@ -1397,13 +1618,13 @@
 
       // Highlight/filter cards if search matches
       if (q) {
-        const sundaMatch = dossierSunda.innerText.toLowerCase().includes(q);
-        const chineseMatch = dossierChinese.innerText.toLowerCase().includes(q);
-        dossierSunda.style.opacity = sundaMatch ? '1' : '0.35';
-        dossierChinese.style.opacity = chineseMatch ? '1' : '0.35';
+        dossierSunda.style.opacity = dossierSunda.innerText.toLowerCase().includes(q) ? '1' : '0.35';
+        dossierChinese.style.opacity = dossierChinese.innerText.toLowerCase().includes(q) ? '1' : '0.35';
+        dossierCivet.style.opacity = dossierCivet.innerText.toLowerCase().includes(q) ? '1' : '0.35';
       } else {
         dossierSunda.style.opacity = '1';
         dossierChinese.style.opacity = '1';
+        dossierCivet.style.opacity = '1';
       }
     });
 
@@ -1411,23 +1632,25 @@
     const copySummaryBtn = document.getElementById('copySummaryBtn');
     const copyToast = document.getElementById('copyToast');
 
-    const summaryText = `[SỔ TAY KIỂM LÂM - PHÂN BIỆT TÊ TÊ TẠI VIỆT NAM]
-1. TÊ TÊ JAVA (Manis javanica):
-- Vành tai: KHÔNG có vành tai ngoài (gờ da chìm sát hộp sọ).
-- Đuôi: DÀI hơn hoặc bằng thân (35-55cm, 28-30 hàng vảy dọc đuôi).
-- Tập tính: Giỏi LEO TRÈO CÂY, chóp đuôi quấn cành, ngủ hốc cây cao.
-- Phân bố: Miền Trung & Nam (Thừa Thiên Huế trở vào đến Cà Mau).
-- Cấp bảo tồn: Cực kỳ nguy cấp (CR) - Nhóm IB Nghị định 84/2021.
+    const summaryText = `PHÂN BIỆT 3 LOÀI CHÍNH Ở RỪNG CÚC PHƯƠNG & HỆ THỐNG BẪY ẢNH
 
-2. TÊ TÊ VÀNG (Manis pentadactyla):
-- Vành tai: CÓ VÀNH TAI NGOÀI nhô rõ (khoảng 1.5-2cm, dễ quan sát).
-- Đuôi: NGẮN hơn thân rõ rệt (25-38cm, 16-19 hàng vảy, chóp tù tròn).
-- Tập tính: Chuyên ĐÀO HANG ĐẤT (2-4m), móng vuốt trước rất to bản.
-- Phân bố: Miền Bắc & Bắc Trung Bộ (Quảng Bình trở ra phía Bắc).
-- Cấp bảo tồn: Cực kỳ nguy cấp (CR) - Nhóm IB Nghị định 84/2021.
+1. Tê tê Java (Manis javanica - Nhóm IB / CR):
+- Tai: Không có vành tai ngoài (chỉ có nếp da sát đầu).
+- Đuôi: Dài bằng hoặc hơn thân (35-55 cm, 28-30 hàng vảy).
+- Thói quen: Leo cây giỏi; ngoài tự nhiên sống ở Trung - Nam, tại Cúc Phương chăm sóc nhiều ở khu cứu hộ SVW.
 
-ĐƯỜNG DÂY NÓNG CỨU HỘ KHẨN CẤP:
-- Trung tâm Cứu hộ SVW (Vườn Quốc gia Cúc Phương): 0978 331 441
+2. Tê tê Vàng (Manis pentadactyla - Nhóm IB / CR):
+- Tai: Có vành tai ngoài nhô rõ (1,5-2 cm).
+- Đuôi: Ngắn hơn thân nhiều (25-38 cm, 16-19 hàng vảy, đầu đuôi tròn tù).
+- Thói quen: Loài bản địa sống ở rừng núi đá vôi Cúc Phương, chuyên đào hang đất sâu 2-4 m.
+
+3. Cầy vòi mốc (Paguma larvata - Nhóm IIB / LC):
+- Lông & mặt: Lông xám mốc không đốm; giữa trán xuống mũi có sọc trắng và mảng trắng dưới mắt.
+- Đuôi: Dài gần bằng thân (50-64 cm), nửa cuối đuôi sẫm đen.
+- Thói quen: Leo trèo nhanh nhẹn, ăn quả rừng và côn trùng về đêm; gặp nhiều ở Cúc Phương.
+
+ĐƯỜNG DÂY NÓNG CỨU HỘ:
+- Trung tâm Cứu hộ SVW (VQG Cúc Phương): 0978 331 441
 - Trung tâm Cứu hộ ĐVHD Hà Nội: 0243 599 0014`;
 
     copySummaryBtn.addEventListener('click', async () => {
@@ -1436,7 +1659,7 @@
         copyToast.classList.add('show');
         setTimeout(() => copyToast.classList.remove('show'), 2600);
       } catch (err) {
-        alert("Đã sao chép tóm tắt định danh vào clipboard!");
+        alert("Đã sao chép bản tóm tắt vào bộ nhớ tạm!");
       }
     });
   </script>
