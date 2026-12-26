@@ -733,7 +733,10 @@
       if (btn) btn.disabled = true;
       try {
         const res = await fetch("/api/visits/clear", { method: "POST" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || (res.status === 403 ? "Chỉ Kiểm lâm / Quản trị viên mới có quyền xóa lịch sử." : "HTTP " + res.status));
+        }
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -844,6 +847,15 @@
 
       const clearVisitsBtn = document.getElementById("clear-visits-btn");
       if (clearVisitsBtn) {
+        fetch("/api/auth/status")
+          .then((r) => r.json())
+          .then((st) => {
+            if (!st || !st.is_admin) {
+              clearVisitsBtn.style.display = "none";
+            }
+          })
+          .catch(() => {});
+
         clearVisitsBtn.addEventListener("click", async () => {
           if (!confirm("Xóa toàn bộ lịch sử truy cập của người dùng?")) return;
           try {

@@ -43,7 +43,10 @@ async function clearAllHistory() {
   if (btn) btn.disabled = true;
   try {
     const res = await fetch("/api/events/clear", { method: "POST" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || (res.status === 403 ? "Chỉ Kiểm lâm / Quản trị viên mới có quyền xóa lịch sử." : `HTTP ${res.status}`));
+    }
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -154,7 +157,7 @@ function updateLatestVideo(events) {
 function renderFilteredEvents() {
   const filtered = currentEvents.filter((ev) => {
     if (activeTab === "tete") {
-      return ev.event_type === "TeTe";
+      return ev.event_type === "TeTe" || ev.event_type === "CayVoiMoc";
     } else if (activeTab === "hunter") {
       return ev.event_type === "Nguy hiem";
     }
@@ -164,7 +167,7 @@ function renderFilteredEvents() {
   const emptyEl = document.getElementById("events-empty");
   if (emptyEl) {
     if (activeTab === "tete") {
-      emptyEl.textContent = "Chưa phát hiện Tê tê. Hãy mở trang CCTV và để AI chạy.";
+      emptyEl.textContent = "Chưa phát hiện Tê tê hoặc Cầy vòi mốc. Hãy mở trang CCTV và để AI chạy.";
     } else {
       emptyEl.textContent = "Chưa phát hiện Thợ săn. Hãy mở trang CCTV và để AI chạy.";
     }
@@ -210,6 +213,15 @@ window.addEventListener("DOMContentLoaded", () => {
 
   const clearBtn = document.getElementById("clear-events");
   if (clearBtn) {
+    fetch("/api/auth/status")
+      .then((r) => r.json())
+      .then((st) => {
+        if (!st || !st.is_admin) {
+          clearBtn.style.display = "none";
+        }
+      })
+      .catch(() => {});
+
     clearBtn.addEventListener("click", async () => {
       if (!confirm("Xóa toàn bộ lịch sử (ảnh + video) và làm trống danh sách?")) return;
       try {

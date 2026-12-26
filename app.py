@@ -15,17 +15,39 @@ from datetime import datetime, timezone
 import cv2
 import numpy as np
 from PIL import Image
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 
 from ai_engine import WildlifeAIEngine, TARGET_CLASSES, CLASS_VI_MAP
 from evaluator import evaluate_dataset, parse_yolo_txt_labels, normalize_gt_label
 
+def _load_or_create_secret_key(root_path: str) -> str:
+    env_key = (os.environ.get("FLASK_SECRET_KEY") or "").strip()
+    if env_key:
+        return env_key
+    key_file = os.path.join(root_path, ".flask_secret_key")
+    try:
+        if os.path.isfile(key_file):
+            stored = Path(key_file).read_text(encoding="utf-8").strip()
+            if len(stored) >= 32:
+                return stored
+        generated = secrets.token_hex(32)
+        Path(key_file).write_text(generated, encoding="utf-8")
+        return generated
+    except OSError:
+        return secrets.token_hex(32)
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get(
-    "FLASK_SECRET_KEY",
-    hashlib.sha256(f"tete-ranger-monitor-{os.path.abspath(__file__)}".encode()).hexdigest(),
-)
-UPLOAD_FOLDER = "uploads"
+app.secret_key = _load_or_create_secret_key(app.root_path)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+UPLOAD_FOLDER = os.path.join(app.root_path, "uploads")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+ALLOWED_VIDEO_EXTS = {".webm", ".mp4", ".mov", ".avi", ".mkv"}
+ALLOWED_AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".m4a", ".flac", ".aac", ".webm"}
 
 # Danh sách email Admin được phép truy cập /scan và /evaluate (còn lại đều là Guest)
 ADMIN_EMAILS = {
@@ -34,24 +56,29 @@ ADMIN_EMAILS = {
     if e.strip()
 }
 FIREBASE_PROJECT_ID = "test-7a841"
+_FIREBASE_AUTH_REQUEST = google_requests.Request()
 
 
-def _decode_firebase_jwt_claims(id_token: str) -> Optional[dict]:
-    """Decode and validate structural/claim invariants of a Firebase Auth ID token."""
+def _verify_firebase_id_token(id_token: str) -> Optional[dict]:
+    """Cryptographically verify a Firebase Auth ID token using Google's X.509 certificates (RS256)."""
     if not id_token or id_token.count(".") != 2:
         return None
     try:
-        payload_b64 = id_token.split(".")[1]
-        padding = "=" * (-len(payload_b64) % 4)
-        payload = json.loads(base64.urlsafe_b64decode(payload_b64 + padding).decode("utf-8"))
-        if payload.get("aud") != FIREBASE_PROJECT_ID:
+        claims = google_id_token.verify_firebase_token(
+            id_token,
+            _FIREBASE_AUTH_REQUEST,
+            audience=FIREBASE_PROJECT_ID,
+            clock_skew_in_seconds=10,
+        )
+        if not claims:
             return None
-        if payload.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}":
+        if claims.get("aud") != FIREBASE_PROJECT_ID:
             return None
-        exp = float(payload.get("exp", 0))
-        if exp <= time.time():
+        if claims.get("iss") != f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}":
             return None
-        return payload
+        if not claims.get("sub"):
+            return None
+        return claims
     except Exception:
         return None
 
@@ -64,9 +91,20 @@ def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not session.get("is_admin"):
-            return jsonify({"error": "Chỉ Admin mới có quyền truy cập chức năng này."}), 403
+            return jsonify({"error": "Chỉ Kiểm lâm / Quản trị viên mới có quyền thực hiện thao tác này."}), 403
         return fn(*args, **kwargs)
     return wrapper
+
+
+def admin_page_required(page_label: str = ""):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            if not session.get("is_admin"):
+                return render_template("forbidden.html", page_label=page_label), 403
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
 
 # Unified High-Accuracy AI Engine (YOLO26n manhnd + YOLOv8 best + CLAHE + local CLIP ViT-B-32)
 ai_engine = WildlifeAIEngine(app.root_path)
@@ -145,10 +183,20 @@ def _init_db():
                 ranger_code TEXT UNIQUE,
                 ranger_username TEXT UNIQUE,
                 ranger_password_hash TEXT,
+                local_username TEXT,
+                local_password_hash TEXT,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             )
             """
+        )
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(user_accounts)").fetchall()}
+        if "local_username" not in cols:
+            conn.execute("ALTER TABLE user_accounts ADD COLUMN local_username TEXT")
+        if "local_password_hash" not in cols:
+            conn.execute("ALTER TABLE user_accounts ADD COLUMN local_password_hash TEXT")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_accounts_local_username ON user_accounts(local_username)"
         )
 
 
@@ -190,17 +238,62 @@ def _utc_now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-def _save_upload(file_storage, folder, ext_fallback):
-    if not file_storage:
+def _validate_upload_filename(
+    filename: Optional[str],
+    allowed_exts: set,
+    *,
+    allow_empty_ext: bool = False,
+) -> str:
+    """Validate upload filename against path traversal and extension whitelist; returns normalized extension."""
+    raw = (filename or "").strip()
+    if not raw:
+        raise ValueError("Thiếu tên tệp tải lên.")
+    if ".." in raw or "/" in raw or "\\" in raw or "\x00" in raw:
+        raise ValueError("Tên tệp không hợp lệ.")
+    _, ext = os.path.splitext(raw)
+    ext = ext.lower()
+    if not ext:
+        if allow_empty_ext:
+            return ""
+        raise ValueError("Tệp tải lên phải có phần mở rộng hợp lệ.")
+    if ext not in allowed_exts:
+        raise ValueError(f"Định dạng tệp '{ext}' không được phép tải lên.")
+    return ext
+
+
+def _save_safe_file(
+    file_storage,
+    folder: str,
+    allowed_exts: set,
+    ext_fallback: Optional[str] = None,
+) -> Optional[Path]:
+    """Save uploaded FileStorage under folder with UUID filename, extension whitelist, and boundary check."""
+    if not file_storage or not (file_storage.filename or "").strip():
         return None
 
-    _, ext = os.path.splitext(file_storage.filename or "")
-    ext = (ext or ext_fallback).lower()
-    filename = f"{uuid.uuid4().hex}{ext}"
-    abs_path = os.path.join(folder, filename)
-    file_storage.save(abs_path)
+    ext = _validate_upload_filename(
+        file_storage.filename,
+        allowed_exts,
+        allow_empty_ext=bool(ext_fallback),
+    )
+    final_ext = ext or ext_fallback or ""
+    if final_ext not in allowed_exts:
+        raise ValueError(f"Định dạng tệp '{final_ext}' không được phép tải lên.")
 
-    rel = os.path.relpath(abs_path, os.path.join(app.root_path, "static"))
+    base = Path(folder).resolve()
+    base.mkdir(parents=True, exist_ok=True)
+    target = (base / f"{uuid.uuid4().hex}{final_ext}").resolve()
+    target.relative_to(base)
+    file_storage.save(str(target))
+    return target
+
+
+def _save_upload(file_storage, folder, ext_fallback, allowed_exts=None):
+    exts = allowed_exts if allowed_exts is not None else (ALLOWED_IMAGE_EXTS | ALLOWED_VIDEO_EXTS)
+    saved = _save_safe_file(file_storage, folder, exts, ext_fallback=ext_fallback)
+    if not saved:
+        return None
+    rel = os.path.relpath(str(saved), os.path.join(app.root_path, "static"))
     return rel.replace("\\", "/")
 
 
@@ -387,6 +480,7 @@ def game():
 
 
 @app.route("/scan")
+@admin_page_required("Quét Thẻ Nhớ AI")
 def scan():
     return render_template("scan.html")
 
@@ -533,6 +627,7 @@ def get_visit_stats():
 
 
 @app.route("/api/visits/clear", methods=["POST"])
+@admin_required
 def clear_visits():
     try:
         with _db() as conn:
@@ -617,8 +712,11 @@ def create_event():
     snapshot = request.files.get("snapshot")
     video = request.files.get("video")
 
-    image_path = _save_upload(snapshot, DETECTIONS_IMG_DIR, ".jpg")
-    video_path = _save_upload(video, DETECTIONS_VIDEO_DIR, ".webm")
+    try:
+        image_path = _save_upload(snapshot, DETECTIONS_IMG_DIR, ".jpg", allowed_exts=ALLOWED_IMAGE_EXTS)
+        video_path = _save_upload(video, DETECTIONS_VIDEO_DIR, ".webm", allowed_exts=ALLOWED_VIDEO_EXTS)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
 
     created_at = _utc_now_iso()
 
@@ -646,6 +744,7 @@ def create_event():
 
 
 @app.route("/api/events/clear", methods=["POST"])
+@admin_required
 def clear_events():
     with _db() as conn:
         rows = conn.execute("SELECT image_path, video_path FROM events").fetchall()
@@ -661,35 +760,56 @@ def clear_events():
     return jsonify({"ok": True, "deleted_files": deleted_files})
 
 @app.route("/analyze", methods=["POST"])
+@admin_required
 def analyze():
+    if "audio" not in request.files:
+        return jsonify({"error": "Thiếu tệp âm thanh."}), 400
     audio = request.files["audio"]
     latitude = request.form.get("latitude")
     longitude = request.form.get("longitude")
 
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], audio.filename)
-    audio.save(filepath)
+    try:
+        saved_path = _save_safe_file(audio, app.config["UPLOAD_FOLDER"], ALLOWED_AUDIO_EXTS)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
 
-    result = analyze_audio(filepath)
+    if not saved_path:
+        return jsonify({"error": "Tệp âm thanh không hợp lệ."}), 400
+
+    result = analyze_audio(str(saved_path))
 
     return jsonify({
         "status": result,
         "latitude": latitude,
-        "longitude": longitude
+        "longitude": longitude,
     })
+
+
+def _read_uploaded_image_bgr():
+    if "image" not in request.files and "file" not in request.files:
+        return None, (jsonify({"error": "No image file provided"}), 400)
+
+    file = request.files.get("image") or request.files.get("file")
+    if (file.filename or "").strip():
+        try:
+            _validate_upload_filename(file.filename, ALLOWED_IMAGE_EXTS, allow_empty_ext=True)
+        except ValueError as e:
+            return None, (jsonify({"error": str(e)}), 400)
+
+    img_bytes = file.read()
+    nparr = np.frombuffer(img_bytes, np.uint8)
+    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if img is None:
+        return None, (jsonify({"error": "Invalid image format"}), 400)
+    return img, None
+
 
 @app.route("/api/predict", methods=["POST"])
 def predict_api():
     """High-accuracy endpoint used by live CCTV monitoring (Ensemble by default)."""
-    if "image" not in request.files and "file" not in request.files:
-        return jsonify({"error": "No image file provided"}), 400
-
-    file = request.files.get("image") or request.files.get("file")
-    img_bytes = file.read()
-    nparr = np.frombuffer(img_bytes, np.uint8)
-    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-
-    if img is None:
-        return jsonify({"error": "Invalid image format"}), 400
+    img, err = _read_uploaded_image_bgr()
+    if err is not None:
+        return err
 
     mode = (request.args.get("mode") or "ensemble").strip()
     try:
@@ -714,18 +834,19 @@ def auth_sync():
     id_token = (data.get("id_token") or "").strip()
 
     if not id_token:
-        # Preserve explicit machine-issued ranger local session unless caller explicitly clears via /api/auth/logout
-        if session.get("login_type") == "ranger_local" and session.get("is_admin") and not data.get("force_clear"):
+        # Preserve explicit server-side session unless caller explicitly clears via /api/auth/logout
+        if session.get("login_type") in ("ranger_local", "local_user") and session.get("user_email") and not data.get("force_clear"):
+            is_admin = bool(session.get("is_admin"))
             return jsonify({
                 "authenticated": True,
-                "is_admin": True,
-                "role": "ranger",
+                "is_admin": is_admin,
+                "role": session.get("user_role") or ("ranger" if is_admin else "guest"),
                 "has_registered_role": True,
                 "needs_role_selection": False,
                 "email": session.get("user_email", ""),
                 "ranger_code": session.get("ranger_code", ""),
                 "ranger_username": session.get("ranger_username", ""),
-                "login_type": "ranger_local",
+                "login_type": session.get("login_type", ""),
             })
         session.clear()
         return jsonify({
@@ -737,7 +858,7 @@ def auth_sync():
             "email": "",
         })
 
-    claims = _decode_firebase_jwt_claims(id_token)
+    claims = _verify_firebase_id_token(id_token)
     if not claims:
         session.clear()
         return jsonify({
@@ -747,7 +868,7 @@ def auth_sync():
             "has_registered_role": False,
             "needs_role_selection": False,
             "email": "",
-            "error": "Token không hợp lệ hoặc đã hết hạn.",
+            "error": "Chữ ký Firebase ID Token không hợp lệ hoặc đã hết hạn.",
         }), 401
 
     email = (claims.get("email") or "").strip().lower()
@@ -815,9 +936,9 @@ def auth_select_role():
     if role not in ("guest", "ranger"):
         return jsonify({"error": "Vai trò không hợp lệ. Vui lòng chọn Khách hoặc Kiểm lâm."}), 400
 
-    claims = _decode_firebase_jwt_claims(id_token)
+    claims = _verify_firebase_id_token(id_token)
     if not claims:
-        return jsonify({"error": "Phiên Google không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại."}), 401
+        return jsonify({"error": "Chữ ký phiên Google/Firebase không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại."}), 401
 
     email = (claims.get("email") or "").strip().lower()
     if not email:
@@ -930,9 +1051,71 @@ def auth_select_role():
     })
 
 
+@app.route("/api/auth/local-register", methods=["POST"])
+def auth_local_register():
+    """Register a standard user account with username, email, and password."""
+    data = request.get_json(silent=True) or {}
+    username = (data.get("username") or "").strip()
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    if not username or len(username) < 3 or " " in username:
+        return jsonify({"error": "Tên đăng nhập phải có ít nhất 3 ký tự và không chứa khoảng trắng."}), 400
+    if not email or "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({"error": "Địa chỉ email không hợp lệ."}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Mật khẩu phải có ít nhất 6 ký tự."}), 400
+
+    now = _utc_now_iso()
+    pw_hash = _hash_password(password)
+
+    with _db() as conn:
+        dup_user = conn.execute(
+            "SELECT id FROM user_accounts WHERE LOWER(local_username) = ?",
+            (username.lower(),),
+        ).fetchone()
+        if dup_user:
+            return jsonify({"error": "Tên đăng nhập này đã tồn tại."}), 409
+
+        existing_email = conn.execute(
+            "SELECT * FROM user_accounts WHERE google_email = ?",
+            (email,),
+        ).fetchone()
+        if existing_email:
+            if existing_email["local_password_hash"]:
+                return jsonify({"error": "Email này đã được đăng ký."}), 409
+            conn.execute(
+                """
+                UPDATE user_accounts
+                SET display_name = ?, local_username = ?, local_password_hash = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (username, username, pw_hash, now, existing_email["id"]),
+            )
+        else:
+            conn.execute(
+                """
+                INSERT INTO user_accounts
+                (google_email, display_name, role, ranger_code, ranger_username, ranger_password_hash,
+                 local_username, local_password_hash, created_at, updated_at)
+                VALUES (?, ?, 'guest', NULL, NULL, NULL, ?, ?, ?, ?)
+                """,
+                (email, username, username, pw_hash, now, now),
+            )
+        conn.commit()
+
+    return jsonify({
+        "ok": True,
+        "email": email,
+        "username": username,
+        "role": "guest",
+    })
+
+
+@app.route("/api/auth/local-login", methods=["POST"])
 @app.route("/api/auth/ranger-login", methods=["POST"])
 def auth_ranger_login():
-    """Authenticate using machine-issued Ranger account (KL-XXXX or klXXXX@kiemlam.tete.vn + password)."""
+    """Authenticate using Ranger credentials (KL-XXXX / klXXXX@kiemlam.tete.vn) or locally registered username/email."""
     data = request.get_json(silent=True) or {}
     identifier = (data.get("identifier") or data.get("email") or "").strip()
     password = (data.get("password") or "").strip()
@@ -947,33 +1130,54 @@ def auth_ranger_login():
         acct = conn.execute(
             """
             SELECT * FROM user_accounts
-            WHERE LOWER(ranger_username) = ? OR UPPER(ranger_code) = ?
+            WHERE LOWER(ranger_username) = ?
+               OR UPPER(ranger_code) = ?
+               OR LOWER(google_email) = ?
+               OR LOWER(local_username) = ?
             """,
-            (ident_lower, ident_upper),
+            (ident_lower, ident_upper, ident_lower, ident_lower),
         ).fetchone()
 
     if not acct:
-        return jsonify({"not_ranger_account": True, "error": "Không tìm thấy tài khoản Kiểm lâm."}), 404
+        return jsonify({"not_ranger_account": True, "not_local_account": True, "error": "Không tìm thấy tài khoản."}), 404
 
-    if acct["role"] != "ranger" or not _verify_password(password, acct["ranger_password_hash"]):
-        return jsonify({"error": "Mật khẩu tài khoản Kiểm lâm không chính xác!"}), 401
+    is_ranger_ident = (
+        (acct["ranger_code"] and acct["ranger_code"].upper() == ident_upper)
+        or (acct["ranger_username"] and acct["ranger_username"].lower() == ident_lower)
+    )
+
+    if is_ranger_ident:
+        if acct["role"] != "ranger" or not _verify_password(password, acct["ranger_password_hash"]):
+            return jsonify({"error": "Mật khẩu tài khoản Kiểm lâm không chính xác!"}), 401
+        login_type = "ranger_local"
+        is_admin = True
+        role = "ranger"
+    elif acct["local_password_hash"]:
+        if not _verify_password(password, acct["local_password_hash"]):
+            return jsonify({"error": "Tài khoản hoặc mật khẩu không chính xác!"}), 401
+        login_type = "local_user"
+        role = acct["role"] or "guest"
+        is_admin = role == "ranger"
+    else:
+        return jsonify({"not_ranger_account": True, "not_local_account": True, "error": "Dùng xác thực Google/Firebase."}), 404
 
     session["user_email"] = acct["google_email"]
-    session["display_name"] = acct["display_name"] or acct["ranger_code"]
-    session["user_role"] = "ranger"
-    session["is_admin"] = True
-    session["ranger_code"] = acct["ranger_code"]
-    session["ranger_username"] = acct["ranger_username"]
-    session["login_type"] = "ranger_local"
+    session["display_name"] = acct["display_name"] or acct["local_username"] or acct["ranger_code"] or acct["google_email"]
+    session["user_role"] = role
+    session["is_admin"] = is_admin
+    session["ranger_code"] = acct["ranger_code"] or ""
+    session["ranger_username"] = acct["ranger_username"] or ""
+    session["login_type"] = login_type
 
     return jsonify({
         "ok": True,
-        "role": "ranger",
-        "is_admin": True,
+        "role": role,
+        "is_admin": is_admin,
         "email": acct["google_email"],
-        "ranger_code": acct["ranger_code"],
-        "ranger_username": acct["ranger_username"],
+        "ranger_code": session["ranger_code"],
+        "ranger_username": session["ranger_username"],
         "display_name": session["display_name"],
+        "login_type": login_type,
     })
 
 
@@ -1005,16 +1209,9 @@ def auth_status():
 @admin_required
 def predict_pt_api():
     """Suy luận độ chính xác cao (Ensemble YOLO26n + YOLOv8 + CLAHE + CLIP) hoặc model đơn lẻ."""
-    if "image" not in request.files and "file" not in request.files:
-        return jsonify({"error": "No image file provided"}), 400
-
-    file = request.files.get("image") or request.files.get("file")
-    img_bytes = file.read()
-    nparr = np.frombuffer(img_bytes, np.uint8)
-    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-
-    if img is None:
-        return jsonify({"error": "Invalid image format"}), 400
+    img, err = _read_uploaded_image_bgr()
+    if err is not None:
+        return err
 
     mode = (request.args.get("mode") or "ensemble").strip()
     try:
@@ -1036,11 +1233,13 @@ def predict_pt_api():
 
 
 @app.route("/evaluate")
+@admin_page_required("Đánh giá mô hình AI")
 def evaluate_page():
     return render_template("evaluate.html")
 
 
 @app.route("/api/evaluate/models", methods=["GET"])
+@admin_required
 def evaluate_models_list():
     return jsonify({"models": ai_engine.available_models()})
 
@@ -1108,9 +1307,12 @@ def evaluate_run_api():
 
     if use_local:
         for item in manifest:
+            if not isinstance(item, dict):
+                continue
             fname = os.path.basename(item.get("filename") or "")
-            gt_label = normalize_gt_label(item.get("gt_label") or "")
-            if not fname or not item.get("gt_label"):
+            raw_gt = (item.get("gt_label") or "").strip()
+            yolo_txt = (item.get("yolo_txt") or "").strip()
+            if not fname or (not raw_gt and not yolo_txt):
                 continue
             fpath = os.path.join(DETECTIONS_IMG_DIR, fname)
             if not os.path.isfile(fpath):
@@ -1120,10 +1322,11 @@ def evaluate_run_api():
                 continue
             h, w = img.shape[:2]
             gt_boxes = []
-            if item.get("yolo_txt"):
-                parsed_lbl, gt_boxes = parse_yolo_txt_labels(item["yolo_txt"], w, h)
-                if not item.get("gt_label"):
-                    gt_label = parsed_lbl
+            if yolo_txt:
+                parsed_lbl, gt_boxes = parse_yolo_txt_labels(yolo_txt, w, h)
+                gt_label = normalize_gt_label(raw_gt) if raw_gt else parsed_lbl
+            else:
+                gt_label = normalize_gt_label(raw_gt)
             samples.append({
                 "filename": fname,
                 "image_bgr": img,
@@ -1140,11 +1343,13 @@ def evaluate_run_api():
         img_files = []
         for f in uploaded_files:
             fn = f.filename or ""
+            if ".." in fn or "\x00" in fn:
+                return jsonify({"error": "Tên tệp không hợp lệ."}), 400
             ext = os.path.splitext(fn)[1].lower()
             if ext == ".txt":
                 stem = os.path.splitext(os.path.basename(fn))[0]
                 txt_by_stem[stem] = f.read().decode("utf-8", errors="ignore")
-            elif ext in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+            elif ext in ALLOWED_IMAGE_EXTS:
                 img_files.append(f)
 
         for f in img_files:
@@ -1193,5 +1398,8 @@ def evaluate_run_api():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "0").strip().lower() in {"1", "true", "yes"}
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    port = int(os.environ.get("FLASK_PORT", "5000"))
+    app.run(host=host, port=port, debug=debug_mode)
 

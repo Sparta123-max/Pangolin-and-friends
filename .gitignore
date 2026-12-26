@@ -210,3 +210,6 @@ __marimo__/
 yolov8s-worldv2.pt
 weights/
 
+# Local Flask CSPRNG session secret
+.flask_secret_key
+

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>403 · Chỉ Dành Cho Quản Trị Viên - Giám Sát TeTe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #030a04;
+      background-image:
+        radial-gradient(ellipse 70% 55% at 15% 15%, rgba(46, 125, 50, 0.22), transparent 60%),
+        radial-gradient(ellipse 65% 50% at 85% 85%, rgba(27, 94, 32, 0.24), transparent 55%);
+      color: #edf7ee;
+      font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 470px;
+      background: rgba(10, 26, 13, 0.94);
+      border: 1px solid rgba(129, 199, 132, 0.26);
+      border-radius: 22px;
+      padding: 34px 30px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(18px);
+    }
+    .gate-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      margin: 0 auto 18px;
+      background: rgba(239, 83, 80, 0.14);
+      border: 1px solid rgba(239, 83, 80, 0.34);
+      color: #ef9a9a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gate-icon svg {
+      width: 26px;
+      height: 26px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .gate-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffcdd2;
+      background: rgba(239, 83, 80, 0.14);
+      border: 1px solid rgba(239, 83, 80, 0.3);
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 21px;
+      font-weight: 800;
+      color: #edf7ee;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 14px;
+      color: rgba(200, 230, 205, 0.78);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 11px 18px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #43a047, #2e7d32);
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(129, 199, 132, 0.28);
+      color: #c8e6c9;
+    }
+  </style>
+</head>
+<body>
+  <div class="gate-card">
+    <div class="gate-icon">
+      <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div class="gate-badge">HTTP 403 · TRUY CẬP BỊ TỪ CHỐI</div>
+    <h1 id="fb-title">Chỉ dành cho Kiểm lâm / Quản trị viên</h1>
+    <p id="fb-desc">
+      Trang <strong>{{ page_label or 'này' }}</strong> được bảo vệ ở máy chủ. Chỉ tài khoản Kiểm lâm hoặc Quản trị viên mới có quyền truy cập.
+    </p>
+    <div class="actions" id="fb-actions">
+      <a class="btn btn-secondary" href="/">Về Trang chủ</a>
+      <a class="btn btn-primary" href="/login">Đăng nhập Kiểm lâm</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2P5IXOSxwVPz9BKka5Z_VAHwO8f_woGY",
+      authDomain: "test-7a841.firebaseapp.com",
+      projectId: "test-7a841",
+      storageBucket: "test-7a841.appspot.com",
+      messagingSenderId: "174808059664",
+      appId: "1:174808059664:web:056a7e95c67a8742041f95",
+      measurementId: "G-P214QPV3MY",
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const auth = getAuth(fbApp);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      try {
+        const idToken = await user.getIdToken();
+        const resp = await fetch("/api/auth/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id_token: idToken }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.is_admin) {
+          window.location.reload();
+          return;
+        }
+        const desc = document.getElementById("fb-desc");
+        const actions = document.getElementById("fb-actions");
+        if (desc && user.email) {
+          desc.textContent = `Tài khoản ${user.email} hiện ở vai trò Khách, không có quyền Quản trị viên để truy cập trang này.`;
+        }
+        if (actions) {
+          actions.innerHTML = `
+            <a class="btn btn-secondary" href="/">Về Trang chủ</a>
+            <button type="button" class="btn btn-primary" id="fb-switch-btn">Đăng xuất &amp; Đổi tài khoản</button>
+          `;
+          document.getElementById("fb-switch-btn").onclick = () => {
+            fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+            signOut(auth).finally(() => { window.location.href = "/login"; });
+          };
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>

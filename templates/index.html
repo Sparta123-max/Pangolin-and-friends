@@ -926,6 +926,15 @@
       mainEl.style.pointerEvents = "auto";
       loginBtn.textContent = "Đăng xuất";
       loginBtn.onclick = logout;
+      const clearBtn = document.getElementById("clear-events");
+      if (clearBtn) {
+        fetch("/api/auth/status")
+          .then((r) => r.json())
+          .then((st) => {
+            clearBtn.style.display = st && st.is_admin ? "inline-flex" : "none";
+          })
+          .catch(() => {});
+      }
     }
 
     function lockDashboard() {
@@ -962,7 +971,7 @@
         try {
           const statusResp = await fetch("/api/auth/status");
           const statusData = await statusResp.json().catch(() => ({}));
-          if (statusResp.ok && statusData.authenticated && statusData.is_admin) {
+          if (statusResp.ok && statusData.authenticated) {
             localStorage.removeItem("tete_guest_mode");
             unlockDashboard();
             return;

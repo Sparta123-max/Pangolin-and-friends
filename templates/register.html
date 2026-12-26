@@ -37,7 +37,9 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 24px 16px;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -178,6 +180,41 @@
     background: rgba(129,199,132,0.06);
     box-shadow: 0 0 0 3px rgba(129,199,132,0.10);
   }
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-wrap input { padding-right: 42px; }
+  .pw-toggle {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+  }
+  .pw-toggle:hover { color: var(--text); }
+  .pw-toggle svg {
+    width: 16px; height: 16px;
+    stroke: currentColor; fill: none;
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .reg-divider {
+    display: flex; align-items: center;
+    margin: 14px 0 4px;
+    color: rgba(200,230,205,0.45);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .reg-divider::before, .reg-divider::after {
+    content: ""; flex: 1; height: 1px;
+    background: rgba(129,199,132,0.14);
+  }
+  .reg-divider::before { margin-right: 10px; }
+  .reg-divider::after { margin-left: 10px; }
 
   /* ── Validation message ── */
   .msg {
@@ -289,25 +326,38 @@
 
   <div id="form-msg" class="msg"></div>
 
+  <form id="register-form" onsubmit="event.preventDefault(); goRegister();" novalidate>
   <div class="field">
-    <label>Tên đăng nhập</label>
-    <input type="text" id="username" placeholder="tên đăng nhập">
+    <label for="username">Tên đăng nhập</label>
+    <input type="text" id="username" placeholder="ten_dang_nhap (ít nhất 3 ký tự)" autocomplete="username" required>
   </div>
   <div class="field">
-    <label>Email</label>
-    <input type="email" id="email" placeholder="ten@gmail.com">
+    <label for="email">Email</label>
+    <input type="email" id="email" placeholder="ten@gmail.com" autocomplete="email" required>
   </div>
   <div class="field">
-    <label>Mật khẩu</label>
-    <input type="password" id="password" placeholder="Tối thiểu 6 ký tự">
+    <label for="password">Mật khẩu</label>
+    <div class="input-wrap">
+      <input type="password" id="password" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" required>
+      <button type="button" class="pw-toggle" onclick="toggleRegPw('password', this)" aria-label="Hiện/ẩn mật khẩu">
+        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
   </div>
   <div class="field">
-    <label>Xác nhận mật khẩu</label>
-    <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu">
+    <label for="confirmPassword">Xác nhận mật khẩu</label>
+    <div class="input-wrap">
+      <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required>
+      <button type="button" class="pw-toggle" onclick="toggleRegPw('confirmPassword', this)" aria-label="Hiện/ẩn mật khẩu">
+        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
   </div>
 
-  <button class="btn-register" onclick="goRegister()">Đăng Ký</button>
-  <button class="btn-google-reg" onclick="registerGoogle()">
+  <button type="submit" class="btn-register" id="btn-reg-submit">Đăng Ký</button>
+  </form>
+  <div class="reg-divider">Hoặc</div>
+  <button type="button" class="btn-google-reg" onclick="registerGoogle()">
     <svg style="width:17px;height:17px;flex-shrink:0;" viewBox="0 0 24 24">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -316,7 +366,7 @@
     </svg>
     Đăng ký bằng tài khoản Google
   </button>
-  <button class="btn-back" onclick="location.href='/login'">Quay lại Đăng Nhập</button>
+  <button type="button" class="btn-back" onclick="location.href='/login'">Quay lại Đăng Nhập</button>
 
   <div class="footer-note">Hệ thống quan trắc sinh thái · Tê Tê & Cầy Vòi Mốc</div>
 </div>
@@ -326,10 +376,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/fireba
 import {
   getAuth,
   createUserWithEmailAndPassword,
+  updateProfile,
+  signOut,
   GoogleAuthProvider,
   signInWithPopup,
 } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-import { handleGoogleAuthResult } from "{{ url_for('static', filename='google_role_flow.js') }}";
+import { handleGoogleAuthResult, formatFirebaseAuthError } from "{{ url_for('static', filename='google_role_flow.js') }}";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB2P5IXOSxwVPz9BKka5Z_VAHwO8f_woGY",
@@ -350,6 +402,18 @@ function showMsg(text, type) {
   el.className = 'msg ' + type;
 }
 
+window.toggleRegPw = function (inputId, btn) {
+  const input = document.getElementById(inputId);
+  const svg = btn.querySelector("svg");
+  if (input.type === "password") {
+    input.type = "text";
+    svg.innerHTML = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`;
+  } else {
+    input.type = "password";
+    svg.innerHTML = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  }
+};
+
 window.registerGoogle = async function () {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
@@ -362,38 +426,72 @@ window.registerGoogle = async function () {
           ? `Đăng ký Kiểm lâm thành công${data.ranger_code ? " (" + data.ranger_code + ")" : ""}! Đang chuyển hướng...`
           : "Đăng ký thành công! Đang chuyển hướng...";
         showMsg(msg, "success");
-        setTimeout(() => { window.location.href = "/"; }, 700);
+        setTimeout(() => { window.location.href = "/"; }, 650);
       },
     });
   } catch (err) {
-    showMsg(err?.message || "Đăng ký bằng Google thất bại!", "error");
+    showMsg(formatFirebaseAuthError(err, "Đăng ký bằng Google thất bại!"), "error");
   }
 };
 
-window.goRegister = function () {
+window.goRegister = async function () {
+  const username = document.getElementById("username").value.trim();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
+  const submitBtn = document.getElementById("btn-reg-submit");
 
-  if (!email) { showMsg("Vui lòng nhập email.", "error"); return; }
-  if (password !== confirmPassword) { showMsg("Mật khẩu không khớp!", "error"); return; }
-  if (password.length < 6) { showMsg("Mật khẩu phải ít nhất 6 ký tự!", "error"); return; }
+  if (!username || username.length < 3 || /\s/.test(username)) {
+    showMsg("Tên đăng nhập phải có ít nhất 3 ký tự và không chứa khoảng trắng.", "error");
+    return;
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showMsg("Địa chỉ email không hợp lệ.", "error");
+    return;
+  }
+  if (password.length < 6) {
+    showMsg("Mật khẩu phải ít nhất 6 ký tự!", "error");
+    return;
+  }
+  if (password !== confirmPassword) {
+    showMsg("Mật khẩu xác nhận không khớp!", "error");
+    return;
+  }
 
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Đang tạo tài khoản...";
   showMsg("Đang tạo tài khoản...", "success");
 
-  createUserWithEmailAndPassword(auth, email, password)
-    .then(() => {
-      showMsg("Đăng ký thành công! Đang chuyển hướng...", "success");
-      setTimeout(() => { window.location.href = "/login"; }, 1200);
-    })
-    .catch((error) => {
-      const msgs = {
-        'auth/email-already-in-use': 'Email này đã được sử dụng.',
-        'auth/invalid-email':        'Địa chỉ email không hợp lệ.',
-        'auth/weak-password':        'Mật khẩu quá yếu, hãy dùng ít nhất 6 ký tự.'
-      };
-      showMsg(msgs[error.code] || error.message, "error");
+  try {
+    // 1. Tạo trên Firebase (nếu bật Email/Password), bỏ qua fallback nếu dự án tắt phương thức này
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: username }).catch(() => {});
+      await signOut(auth).catch(() => {});
+    } catch (fbErr) {
+      if (fbErr?.code && !["auth/operation-not-allowed", "auth/network-request-failed"].includes(fbErr.code)) {
+        throw fbErr;
+      }
+    }
+
+    // 2. Lưu tài khoản trên hệ thống để đăng nhập bằng Tên đăng nhập hoặc Email
+    const resp = await fetch("/api/auth/local-register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, email, password }),
     });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || "Không thể đăng ký tài khoản.");
+    }
+
+    showMsg("Đăng ký thành công! Đang chuyển sang trang đăng nhập...", "success");
+    setTimeout(() => { window.location.href = "/login"; }, 1000);
+  } catch (error) {
+    showMsg(formatFirebaseAuthError(error, error?.message || "Đăng ký thất bại."), "error");
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Đăng Ký";
+  }
 };
 </script>
 

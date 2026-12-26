@@ -317,7 +317,7 @@ function copyText(text, btn) {
     const orig = btn.textContent;
     btn.textContent = "Đã sao chép";
     setTimeout(() => { btn.textContent = orig; }, 1600);
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 function renderRoleChoiceStep(modal, { user, currentRole, allowGuest = true, onSelected }) {
@@ -497,6 +497,29 @@ export async function openGoogleRoleChooser(user, { currentRole = "pending", onC
   });
 }
 
+export function formatFirebaseAuthError(err, fallback = "Xác thực thất bại. Vui lòng thử lại!") {
+  const code = err?.code || "";
+  const map = {
+    "auth/invalid-credential": "Email hoặc mật khẩu không chính xác!",
+    "auth/wrong-password": "Mật khẩu không chính xác!",
+    "auth/user-not-found": "Không tìm thấy tài khoản với email này!",
+    "auth/email-already-in-use": "Email này đã được sử dụng.",
+    "auth/invalid-email": "Địa chỉ email không hợp lệ!",
+    "auth/weak-password": "Mật khẩu quá yếu, hãy dùng ít nhất 6 ký tự.",
+    "auth/popup-closed-by-user": "Bạn đã đóng cửa sổ đăng nhập Google trước khi hoàn tất.",
+    "auth/cancelled-popup-request": "Yêu cầu đăng nhập Google đã bị hủy.",
+    "auth/popup-blocked": "Trình duyệt đang chặn cửa sổ bật lên (pop-up). Vui lòng cho phép pop-up và thử lại.",
+    "auth/unauthorized-domain": "Tên miền hiện tại chưa được cấp phép trên Firebase Auth.",
+    "auth/operation-not-allowed": "Phương thức đăng nhập này chưa được bật trên hệ thống.",
+    "auth/account-exists-with-different-credential": "Email này đã được liên kết với phương thức đăng nhập khác.",
+    "auth/too-many-requests": "Bạn đã thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.",
+    "auth/network-request-failed": "Lỗi kết nối mạng. Vui lòng kiểm tra đường truyền và thử lại.",
+  };
+  if (code && map[code]) return map[code];
+  if (err?.message && !String(err.message).startsWith("Firebase:")) return err.message;
+  return fallback;
+}
+
 export async function handleGoogleAuthResult(user, { isRegisterFlow = false, onComplete = null } = {}) {
   const idToken = await user.getIdToken();
   const resp = await fetch("/api/auth/sync", {
@@ -506,14 +529,16 @@ export async function handleGoogleAuthResult(user, { isRegisterFlow = false, onC
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
-    throw new Error(data.error || "Không thể đồng bộ tài khoản Google.");
+    throw new Error(data.error || "Không thể đồng bộ tài khoản.");
   }
 
   localStorage.removeItem("tete_guest_mode");
 
-  // Bắt buộc chọn Khách hoặc Kiểm lâm nếu chưa chọn vai trò,
-  // hoặc nếu đang ở trang Đăng ký bằng Google mà tài khoản hiện mới ở mức Khách.
-  if (data.needs_role_selection || (isRegisterFlow && data.role === "guest")) {
+  const isGoogleProvider = (user.providerData || []).some((p) => p.providerId === "google.com");
+
+  // Bắt buộc chọn Khách hoặc Kiểm lâm cho tài khoản Google mới chưa chọn vai trò,
+  // hoặc khi đang ở luồng Đăng ký Google với tài khoản hiện là Khách.
+  if ((isGoogleProvider || isRegisterFlow) && (data.needs_role_selection || (isRegisterFlow && data.role === "guest"))) {
     await openGoogleRoleChooser(user, {
       currentRole: data.role,
       onComplete,

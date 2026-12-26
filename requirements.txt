@@ -7,4 +7,6 @@ transformers
 opencv-python
 pillow
 requests
+google-auth
+cryptography
 
